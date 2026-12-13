@@ -1,0 +1,200 @@
+import { palette,           } from './catalog.js?build=58e8cdc1ce57'
+import { venues, townItems,                           } from './town.js?build=58e8cdc1ce57'
+import { carryTown, showTownItem, deliverTown,                 } from './town-state.js?build=58e8cdc1ce57'
+import { playInstrument } from './audio.js?build=58e8cdc1ce57'
+
+
+
+export function freeAction(world      ,place      ,play          ,key       ,makeId             ) {
+  const item = (kind         ,detail        )            => ({id:makeId(),kind,tint:play.tint,...(detail ? {detail}:{}),
+    ...(kind === 'letter' && play.recipient ? {recipient:play.recipient}:{}),
+    ...(['flower','pot'].includes(kind) && play.blooms.length ? {blooms:play.blooms.map(bloom => ({...bloom}))}:{}),
+    ...(kind === 'plate' && play.ingredientIds.length ? {ingredients:[...play.ingredientIds]}:{})})
+  const carry = (kind         ,detail        ) => carryTown(world.town,item(kind,detail)) ? 'かごに はいったよ' : 'かごが いっぱいだよ'
+  switch (place) {
+    case 'post':
+      if (['to-clothes','to-park','to-theater'].includes(key)) { play.recipient = key.slice(3); break }
+      if (key === 'undo') { play.layout.pop(); if (!play.layout.length) play.choice = ''; break }
+      if (['star','heart','letter'].includes(key)) {
+        play.choice = 'letter'
+        play.layout = [...play.layout.slice(-2),key === 'letter' ? 'round':key]
+      } else if (key === 'carry' && play.choice) return carry('letter',play.layout.join(':'))
+      else if (key === 'send' && play.choice) {
+        return deliverTown(world.town,'post',item('letter',play.layout.join(':'))) ? 'おてがみを よんだよ' : 'あてさきの おみせへ もっていこう'
+      }
+      break
+    case 'toys':
+      if (key === 'undo') { play.layout.pop(); play.choice = play.layout.at(-1) ?? ''; break }
+      if (key === 'clear') { play.layout = []; play.choice = '' }
+      else if (['blocks','car'].includes(key)) {
+        play.choice = key
+        play.layout = [...play.layout.slice(-4),key]
+      } else if (key === 'carry' && play.choice) return carry(play.choice            )
+      break
+    case 'farm':
+      if (key === 'undo' && play.stage === 1) { play.stage = 0; play.choice = ''; break }
+      if (play.stage === 0 && ['carrot','apple'].includes(key)) {
+        play.choice = key
+        play.stage = 1
+        return 'たねを まいたよ'
+      }
+      if (play.stage === 1 && key === 'water') {
+        play.stage = 2
+        return 'おおきく なったよ'
+      }
+      if (play.stage === 2 && key === 'harvest') {
+        const saved = carry(play.choice            )
+        if (saved === 'かごに はいったよ') play.stage = 0
+        return saved
+      }
+      break
+    case 'diner':
+      if (key === 'undo') {
+        if (play.stage > 1) play.stage--
+        else {
+          const index = play.layout.findLastIndex(entry => !entry.startsWith('prop-'))
+          if (index >= 0) play.layout.splice(index,1)
+          play.ingredientIds.pop()
+          if (!play.layout.some(entry => !entry.startsWith('prop-'))) { play.choice = ''; play.stage = 0 }
+        }
+        break
+      }
+      if (key === 'carrot') {
+        play.choice = 'carrot'
+        play.ingredientIds = ['basic-carrot']
+        play.layout = [...play.layout.filter(entry => entry.startsWith('prop-')),'carrot']
+        play.stage = 1
+      }
+      if (key === 'stove') {
+        if (!play.layout.some(entry => !entry.startsWith('prop-'))) play.layout = [...play.layout.filter(entry => entry.startsWith('prop-')),'carrot']
+        play.stage = 2
+      }
+      if (key === 'plate' && play.stage === 2) play.stage = 3
+      if (key === 'carry' && play.stage === 3) return carry('plate',play.layout.filter(key => !key.startsWith('prop-')).join(':'))
+      if (key === 'eat' && play.stage === 3) {
+        play.stage = 0
+        play.layout = play.layout.filter(key => key.startsWith('prop-'))
+        play.ingredientIds = []
+        play.choice = ''
+        return 'ごちそうさま！'
+      }
+      break
+    case 'station':
+      if (key === 'seat-left' || key === 'seat-right') {
+        const passenger = key === 'seat-left' ? 'cat' : 'squirrel'
+        play.layout = play.layout.includes(passenger) ? play.layout.filter(row => row !== passenger) : [...play.layout,passenger]
+        break
+      }
+      if (key === 'together') {
+        play.choice = play.choice ? '' : 'cat'
+        play.layout = play.choice ? [play.choice] : []
+      }
+      if (key === 'go' || key === 'halt') play.moving = key === 'go'
+      break
+    case 'clothes':
+      if (key === 'hat') {
+        const outfit = world.town.outfit ?? {kind:'shirt'         ,tint:play.tint}
+        world.town.outfit = outfit.hat ? {kind:outfit.kind,tint:outfit.tint} : {...outfit,hat:play.tint}
+        return outfit.hat ? 'ぼうしを とったよ':'ぼうしを かぶったよ'
+      }
+      if (Object.hasOwn(palette,key)) play.tint = key
+      if (key === 'shirt' || key === 'raincoat') play.choice = key
+      world.town.outfit = {kind:play.choice === 'raincoat' ? 'raincoat':'shirt',tint:play.tint,...(world.town.outfit?.hat ? {hat:world.town.outfit.hat}:{})}
+      return 'きがえたよ'
+    case 'florist':
+      if (Object.hasOwn(palette,key)) play.tint = key
+      if (key === 'flower' || key === 'leaf') {
+        if (play.blooms.length === 4) return 'ひとつ もどしてから くわえよう'
+        if (!play.choice) play.choice = 'flower'
+        play.blooms.push({kind:key,tint:play.tint})
+      }
+      if (key === 'pot') play.choice = play.choice === 'pot' ? 'flower':'pot'
+      if (key === 'undo') play.blooms.pop()
+      if (key === 'carry' && play.blooms.length) return carry(play.choice            ,play.blooms.map(b => b.kind).join(':'))
+      break
+    case 'care':
+      if (key === 'carry') return carry('blanket')
+      play.choice = key
+      return key === 'bench' ? 'すこし やすもう' : 'ありがとう'
+    case 'music':
+      if (key === 'carry' && play.choice) return carry(play.choice            )
+      if (key === 'together') {
+        if (play.choice) playInstrument(world.settings,play.choice)
+        playInstrument(world.settings,play.choice === 'drum' ? 'bells':'drum',.22)
+        return 'いっしょに ならそう'
+      }
+      play.choice = key
+      playInstrument(world.settings,key)
+      break
+    case 'park':
+      play.choice = key
+      if (key === 'sandbox') {
+        const props = play.layout.filter(entry => entry.startsWith('prop-'))
+        const shapes = play.layout.filter(entry => !entry.startsWith('prop-')).slice(-3)
+        play.layout = [...props,...shapes,['round','square','star'][play.stage++%3]]
+      }
+      if (key === 'slide') play.layout = [...play.layout.filter(entry => entry.startsWith('prop-')),'cat']
+      if (key === 'bench') play.layout = [...play.layout.filter(entry => entry.startsWith('prop-')),'together']
+      break
+    case 'library':
+      if (key === 'carry' && (play.choice === 'book' || play.choice === 'boat')) return carry(play.choice)
+      if (key === 'book' || key === 'boat') {
+        play.choice = key
+        play.book = key
+        play.page = 0
+      }
+      break
+    case 'theater':
+      if (key === 'undo') {
+        const index = play.layout.findLastIndex(entry => !entry.startsWith('prop-'))
+        if (index >= 0) play.layout.splice(index,1)
+        break
+      }
+      if (key === 'curtain') play.stage = play.stage ? 0 : 1
+      if (key === 'together') play.layout = [...play.layout.filter(entry => entry.startsWith('prop-')),...play.layout.filter(entry => !entry.startsWith('prop-')).slice(-2),['rabbit','cat','fox'][play.layout.filter(entry => !entry.startsWith('prop-')).length%3]]
+      if (key === 'sun') play.layout = [...play.layout.filter(entry => entry !== 'sun' && entry !== 'wave'),play.layout.includes('sun') ? 'wave':'sun']
+      if (key === 'carry') return carry('curtain')
+      break
+  }
+  return ''
+}
+export function useTownObject(world      ,place       ,play          ,item           ) {
+  switch (item.kind) {
+    case 'letter':
+      if (place !== 'home') {
+        return deliverTown(world.town,place,item) ? 'おてがみを よんだよ' : 'あてさきの おみせへ もっていこう'
+      }
+      break
+    case 'shirt': case 'raincoat':
+      world.town.outfit = {kind:item.kind,tint:item.tint}
+      return 'きがえたよ'
+    case 'bells': case 'drum': case 'chime':
+      playInstrument(world.settings,item.kind)
+      break
+    case 'book': case 'boat':
+      play.book = item.kind
+      play.page = 0
+      break
+    case 'carrot': case 'apple':
+      if (place === 'diner') {
+        play.choice = item.kind
+        if (play.stage > 1) {
+          play.layout = play.layout.filter(entry => entry.startsWith('prop-'))
+          play.ingredientIds = []
+        }
+        if (play.ingredientIds.length === 4) return 'ひとつ もどしてから いれよう'
+        play.layout.push(item.kind)
+        play.ingredientIds.push(item.id)
+        play.stage = 1
+        return 'ざいりょうを えらんだよ'
+      }
+      if (place === 'bakery') {
+        play.choice = item.kind
+        return 'パンに いれよう'
+      }
+      break
+  }
+  if (!showTownItem(world.town,place,item)) return 'ひとつ しまうと おけるよ'
+  if (!(place in venues) && place !== 'home') return ''
+  return item.kind === 'plate' || item.kind === 'apple' || item.kind === 'carrot' ? 'いっしょに たべよう' : 'ここで つかえるよ'
+}
