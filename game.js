@@ -8,7 +8,18 @@ import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from
 import { newOrder, giveBread, visibleOptions } from './challenge.js?build=802df13e420c'
 import { unlockAudio, music, effect, speak, stopVoice, playInstrument, audioReady, onVoiceState } from './audio.js?build=802df13e420c'
 import { icon, animalArt, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=802df13e420c'
-import { renderAssetFrame } from './assets-registry.js?build=802df13e420c'
+import {
+  renderAssetFrame,
+  renderStimulusFrame,
+  renderBackgroundLayer,
+  hasBackgroundArt,
+  renderPropFrame,
+  hasExternalAsset,
+  renderAnimalFrame,
+  renderFurnitureFrame,
+  renderPartFrame,
+  renderBreadFrame,
+} from './assets-registry.js?build=802df13e420c'
 
 const buildInformation = '<p class="build-information">Ver. 0.3.0-alpha.1 · ビルド 802df13e420c · <time datetime="2026-12-14T00:49:52.087Z">2026-12-14T00:49:52.087Z</time></p>'
 const developerBuild = 'production' === 'development'
@@ -205,7 +216,7 @@ function objectButton(item, action, cls, extraCls = '') {
   const selected = pickedFurniture === item.id
   return button(
     action, furniture[item.kind],
-    renderAssetFrame('furniture:' + item.kind, furnitureArt(item.kind, item.tint, item.parts), 'furniture'),
+    renderFurnitureFrame(item.kind, item.tint, item.parts, furnitureArt(item.kind, item.tint, item.parts), partArt),
     `token ${cls} ${extraCls} ${selected ? 'selected' : ''}`.trim(),
     item.id, `data-drag="object" aria-pressed="${selected}"`
   )
@@ -213,7 +224,7 @@ function objectButton(item, action, cls, extraCls = '') {
 function header(title, subtitle) {
   const outfit = world.town.outfit
   const playerIcon = world.player && outfit && screen !== 'town'
-    ? `<div class="equipped-player" aria-hidden="true">${renderAssetFrame('animal:' + world.player, animalArt(world.player, palette[outfit.tint], outfit.kind === 'raincoat', outfit.hat ? palette[outfit.hat] : undefined), 'center-bottom')}</div>` : ''
+    ? `<div class="equipped-player" aria-hidden="true">${renderAnimalFrame(world.player, { outfit, fallbackSvg: animalArt(world.player, palette[outfit.tint], outfit.kind === 'raincoat', outfit.hat ? palette[outfit.hat] : undefined) })}</div>` : ''
   const emblemIcon = Object.hasOwn(venues, screen) ? `<span class="title-emblem" aria-hidden="true">${playArt(venues[screen].emblem)}</span>` : ''
   return `<header class="topbar">
     <div class="top-left">${screen === 'town' ? chip('finish', 'おしまい', 'stop', '', '', 'icon-only') : chip('town', 'まちへ', 'back', '', '', 'icon-only')}</div>
@@ -227,10 +238,13 @@ function forest() {
   <div class="grass" aria-hidden="true"></div><div class="road road-main" aria-hidden="true"></div><div class="road road-cross" aria-hidden="true"></div><div class="plaza" aria-hidden="true"></div>`
 }
 function townScene(active) {
-  const visible = districts[active ? district : 'square'].places
+  const activeDistrict = active ? district : 'square'
+  const visible = districts[activeDistrict].places
   const positions = ['home', 'bakery', 'shop']
   const outfit = world.town.outfit
-  return `<div class="town-scene ${active ? '' : 'scenery'}">${forest()}
+  const bgKey = 'bg:town-' + activeDistrict
+  const hasBg = hasBackgroundArt(bgKey, 'bg:town-square')
+  return `<div class="town-scene ${active ? '' : 'scenery'} ${hasBg ? 'has-bg-art' : ''}">${renderBackgroundLayer(bgKey, forest(), 'bg:town-square')}
   ${visible.map((place, index) => {
     const customEmblem = place in venues ? playArt(venues[place].emblem) : ''
     const houseArt = renderAssetFrame('building:' + place, cottage(positions[index], customEmblem), 'building')
@@ -242,11 +256,11 @@ function townScene(active) {
   ${active ? `
     <div class="landmark-wrap oak">${reaction === 'tree' ? reactionBubble('tree') : ''}${button('react', 'き', renderAssetFrame('prop:tree', tree(), 'center-bottom'), 'landmark ' + (reaction === 'tree' ? 'wiggle' : ''), 'tree')}</div>
     <div class="landmark-wrap bloom">${reaction === 'flowers' ? reactionBubble('flowers') : ''}${button('react', 'はな', renderAssetFrame('prop:flowers', flowers(), 'center-bottom'), 'landmark ' + (reaction === 'flowers' ? 'wiggle' : ''), 'flowers')}</div>
-    <div class="landmark-wrap neighbor">${reaction === 'neighbor' ? reactionBubble('neighbor') : ''}${button('wave', 'くまさん', renderAssetFrame('animal:bear', animalArt('bear'), 'center-bottom'), 'landmark ' + (reaction === 'neighbor' ? 'wave' : ''), 'neighbor')}</div>
-    <div class="landmark-wrap bench">${button('bench', 'ベンチ', icon('bench'), 'landmark', '', `aria-pressed="${bench}"`)}</div>
+    <div class="landmark-wrap neighbor">${reaction === 'neighbor' ? reactionBubble('neighbor') : ''}${button('wave', 'くまさん', renderAnimalFrame('bear', { happy: reaction === 'neighbor', fallbackSvg: animalArt('bear') }), 'landmark ' + (reaction === 'neighbor' ? 'wave' : ''), 'neighbor')}</div>
+    <div class="landmark-wrap bench">${button('bench', 'ベンチ', renderPropFrame('prop:bench', icon('bench'), 'center-bottom', '', ['ui:bench']), 'landmark', '', `aria-pressed="${bench}"`)}</div>
   ` : ''}
   <div class="front-flowers" aria-hidden="true">${flowers()}${flowers()}</div>
-  <div class="avatar ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAssetFrame('animal:' + (world.player ?? 'rabbit'), animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined), 'center-bottom')}</div></div>`
+  <div class="avatar ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined) })}</div></div>`
 }
 function titleScene() {
   return `<main class="title-shell" tabindex="-1">
@@ -259,18 +273,21 @@ function chooseScene() {
   return `<main class="choose-shell" tabindex="-1">${townScene(false)}
   <section class="pick-card"><h1>だれと あそぶ？</h1>
   <div class="animal-picker">${['rabbit', 'cat', 'squirrel'].map(kind =>
-    button('choose', animals[kind], renderAssetFrame('animal:' + kind, animalArt(kind), 'center-bottom'), 'token animal-choice', kind)
+    button('choose', animals[kind], renderAnimalFrame(kind, { fallbackSvg: animalArt(kind) }), 'token animal-choice', kind)
   ).join('')}</div>
   <div class="pick-actions">${chip('title', 'もどる', 'back', '', '', 'icon-only')}</div></section></main>`
 }
 function roomFrame(content, foot, type, subtitle, focused = false) {
+  const bgKey = 'bg:' + type
+  const hasBg = hasBackgroundArt(bgKey)
   return `<main class="room ${type} ${focused ? 'focused' : ''} ${world.lamp && type === 'home' ? 'lamp-on' : ''}" tabindex="-1">
   ${header(places[type], subtitle)}
-  <div class="room-stage"><div class="wallpaper"></div><div class="floor"></div>${content}</div>
+  <div class="room-stage ${hasBg ? 'has-bg-art' : ''}">${renderBackgroundLayer(bgKey, '<div class="wallpaper"></div><div class="floor"></div>')}${content}</div>
   <div class="room-dock">${foot}</div></main>`
 }
 function windowArt(closed) {
-  return `<div class="room-window ${closed ? 'closed' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b></div>`
+  const key = closed ? 'prop:window-closed' : 'prop:window-open'
+  return renderPropFrame(key, `<div class="room-window ${closed ? 'closed' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b></div>`, 'center', 'window-prop')
 }
 function homeScene() {
   const active = world.objects.filter(item => item.slot !== null)
@@ -283,9 +300,9 @@ function homeScene() {
   const heldFood = pickedFood ? food.find(f => f.id === pickedFood) : null
 
   const badgeHtml = heldObj
-    ? carryBadge(furnitureArt(heldObj.kind, heldObj.tint, heldObj.parts), furniture[heldObj.kind], 'unpick')
+    ? carryBadge(renderFurnitureFrame(heldObj.kind, heldObj.tint, heldObj.parts, furnitureArt(heldObj.kind, heldObj.tint, heldObj.parts), partArt), furniture[heldObj.kind], 'unpick')
     : heldFood
-    ? carryBadge(breadArt(heldFood.kind, heldFood.baked, heldFood.filling, heldFood.topping), breads[heldFood.kind], 'unpickFood')
+    ? carryBadge(renderBreadFrame(heldFood.kind, heldFood.baked, heldFood.filling, heldFood.topping, breadArt(heldFood.kind, heldFood.baked, heldFood.filling, heldFood.topping)), breads[heldFood.kind], 'unpickFood')
     : ''
 
   const slots = coords.map((_, slot) => {
@@ -294,7 +311,7 @@ function homeScene() {
       const isSelf = item?.id === pickedFurniture
       const isSwap = Boolean(item && !isSelf)
       const slotArt = item
-        ? `<span class="slot-art">${renderAssetFrame('furniture:' + item.kind, furnitureArt(item.kind, item.tint, item.parts), 'furniture')}${isSwap ? `<span class="slot-action-badge swap-badge" aria-hidden="true">${icon('swap')}</span>` : ''}</span>`
+        ? `<span class="slot-art">${renderFurnitureFrame(item.kind, item.tint, item.parts, furnitureArt(item.kind, item.tint, item.parts), partArt)}${isSwap ? `<span class="slot-action-badge swap-badge" aria-hidden="true">${icon('swap')}</span>` : ''}</span>`
         : `<span class="slot-drop-cue" aria-hidden="true">${icon('drop')}</span>`
       const label = isSwap ? `${furniture[item.kind]}と いれかえる` : `ここに おく ${slot + 1}`
       return `<div class="home-slot target ${isSwap ? 'is-swap' : 'is-empty-target'}" style="${position(slot)}" data-drop="home" data-value="${slot}">
@@ -309,20 +326,23 @@ function homeScene() {
 
   const npc = `<div class="home-friend ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -14) : 'left:58%;top:43%'}">
     ${reaction === 'eat' || reaction === 'friend' ? reactionBubble(reaction) : ''}
-    ${button('friend', 'ねこさん', renderAssetFrame('animal:cat', animalArt('cat'), 'center-bottom'), 'token ' + (reaction === 'eat' ? 'nibble' : reaction === 'friend' ? 'wave' : ''))}
+    ${button('friend', 'ねこさん', renderAnimalFrame('cat', { happy: reaction === 'eat' || reaction === 'friend', fallbackSvg: animalArt('cat') }), 'token ' + (reaction === 'eat' ? 'nibble' : reaction === 'friend' ? 'wave' : ''))}
   </div>`
 
   const plateHtml = table && (world.plate || pickedFood)
     ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''}" style="${position(table.slot, 0, -9)}">
       ${button('plate', pickedFood ? 'テーブルに おく' : 'パンのおさら',
-        world.plate ? renderAssetFrame('bread:' + world.plate.kind, breadArt(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping), 'food') : icon('drop'),
+        world.plate ? renderBreadFrame(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping, breadArt(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping)) : icon('drop'),
         'token plate-button ' + (pickedFood ? 'destination' : ''))}
     </div>` : ''
+
+  const lampKey = world.lamp ? 'prop:lamp-on' : 'prop:lamp-off'
+  const hasLampArt = hasExternalAsset(lampKey)
 
   const room = `${badgeHtml}
   <div class="window-area">${button('curtain', world.curtain ? 'カーテンを あける' : 'カーテンを しめる', windowArt(world.curtain), 'window-button')}</div>
   <div class="home-shared" aria-label="かざりだな"><div class="shelf-ledge" aria-hidden="true"></div>${worldDisplay(world, 'home', venuePlay)}</div>
-  <div class="lamp-area">${button('lamp', world.lamp ? 'あかりを けす' : 'あかりを つける', icon('lamp'), 'lamp-button')}</div>
+  <div class="lamp-area">${button('lamp', world.lamp ? 'あかりを けす' : 'あかりを つける', renderPropFrame(lampKey, icon('lamp'), 'center', 'lamp-prop'), 'lamp-button' + (hasLampArt ? ' has-prop-art' : ''))}</div>
   <div class="rug" aria-hidden="true"></div>
   ${slots}${npc}${plateHtml}
   ${!pickedFurniture && active.some(item => item.kind === 'chair') ? `<div class="seat-action">${chip('seat', seat ? 'たつ' : 'すわる', 'bench', '', `aria-pressed="${Boolean(seat)}"`, 'icon-only')}</div>` : ''}`
@@ -331,7 +351,7 @@ function homeScene() {
   const needsTable = Boolean(pickedFood && !table)
   const dock = `<div class="dock-row">
     <div class="tray-scroll food-tray" aria-label="パン">${food.map(item =>
-      button('pickFood', breads[item.kind], renderAssetFrame('bread:' + item.kind, breadArt(item.kind, item.baked, 'filling' in item ? item.filling : undefined, 'topping' in item ? item.topping : undefined), 'food'),
+      button('pickFood', breads[item.kind], renderBreadFrame(item.kind, item.baked, 'filling' in item ? item.filling : undefined, 'topping' in item ? item.topping : undefined, breadArt(item.kind, item.baked, 'filling' in item ? item.filling : undefined, 'topping' in item ? item.topping : undefined)),
         'token ' + (pickedFood === item.id ? 'selected' : ''), item.id, `aria-pressed="${pickedFood === item.id}"`)
     ).join('')}</div>
     ${pickedFood && table ? chip('plate', 'おさらへ', 'tray', '', '', 'is-guided icon-only') : world.plate ? chip('feed', 'あげる', 'feed', '', '', 'is-guided icon-only') : ''}
@@ -352,32 +372,38 @@ function bakeryScene() {
   const foodCount = world.food.length + (world.plate && world.plate.id !== 'basic' ? 1 : 0)
   const foodFull = foodCount >= 24
 
-  const shelf = `<div class="bread-shelf">${options.map(kind => button('bread', breads[kind], renderAssetFrame('bread:' + kind, breadArt(kind), 'food'),
+  const shelf = `<div class="bread-shelf">${options.map(kind => button('bread', breads[kind],
+    order ? renderStimulusFrame('bread:' + kind, breadArt(kind), 'food', 'memory') : renderBreadFrame(kind, false, undefined, undefined, breadArt(kind)),
     'token ' + (!order && bread === kind ? 'selected' : '') + (order && order.support >= 2 && order.targets.includes(kind) && !order.chosen.includes(kind) ? ' glow' : ''),
     kind, order && (order.phase === 'observe' || done || order.chosen.includes(kind)) ? 'disabled' : (order ? '' : `aria-pressed="${bread === kind}"`))).join('')}</div>`
+
+  const ovenKey = baked ? 'prop:oven-baked' : 'prop:oven-idle'
+  const hasOvenArt = hasExternalAsset(ovenKey)
+  const bakedBreadHtml = renderBreadFrame(bread, true, ingredient(), topping, breadArt(bread, true, ingredient(), topping))
+  const ovenInner = hasOvenArt
+    ? `<div class="oven-door ${baked ? 'is-baked' : ''} has-prop-art">${renderPropFrame(ovenKey, '', 'center-bottom', 'oven-prop')}${baked ? `<span class="oven-baked-bread">${bakedBreadHtml}</span>` : ''}</div>`
+    : `<div class="oven-door ${baked ? 'is-baked' : ''}">${baked ? bakedBreadHtml : icon('oven')}</div>`
 
   const ticket = order ? `<div class="order-ticket">
     <strong class="ticket-caption">${done ? 'ありがとう！' : exhibit ? 'このパンを おねがい' : 'おぼえた パンは どれ？'}</strong>
     ${order.phase === 'observe' ? '<div class="preview-timer" aria-hidden="true"><span></span></div>' : ''}
     ${done ? '<div class="done-timer" aria-hidden="true"><span></span></div>' : ''}
     <div class="order-pictures">${exhibit ? order.targets.map(kind =>
-      `<div class="${order?.chosen.includes(kind) ? 'matched' : ''}" role="img" aria-label="${breads[kind]}">${breadArt(kind)}</div>`
+      `<div class="${order?.chosen.includes(kind) ? 'matched' : ''}" role="img" aria-label="${breads[kind]}">${renderStimulusFrame('bread:' + kind, breadArt(kind), 'food', 'memory')}</div>`
     ).join('') : `<span class="hidden-order-cue" aria-hidden="true">${icon('eye')}</span>`}</div>
   </div>`
-    : `<div class="bakery-oven">${button('bake', 'パンを やく',
-      `<div class="oven-door ${baked ? 'is-baked' : ''}">${baked ? breadArt(bread, true, ingredient(), topping) : icon('oven')}</div>`,
-      'oven-button ' + (!baked ? 'is-guided' : ''))}</div>`
+    : `<div class="bakery-oven">${button('bake', 'パンを やく', ovenInner, 'oven-button ' + (!baked ? 'is-guided' : ''))}</div>`
 
   const trayArt = `<div class="bread-tray ${trayFull ? 'is-full' : ''}">${[0, 1, 2].map((_, i) =>
     button('traySlot', tray[i] ? breads[tray[i].kind] + 'を えらぶ' : 'トレーに おく',
-      tray[i] ? renderAssetFrame('bread:' + tray[i].kind, breadArt(tray[i].kind, tray[i].baked, tray[i].filling, tray[i].topping), 'food') : icon('tray'),
+      tray[i] ? renderBreadFrame(tray[i].kind, tray[i].baked, tray[i].filling, tray[i].topping, breadArt(tray[i].kind, tray[i].baked, tray[i].filling, tray[i].topping)) : icon('tray'),
       'token tray-slot ' + (trayFocus === i ? 'selected' : ''), String(i))
   ).join('')}<div class="capacity-dots ${trayFull ? 'is-full' : ''}" aria-label="トレー ${trayCount}/3">${[0,1,2].map(i => `<i class="${i < trayCount ? 'filled' : ''}"></i>`).join('')}</div></div>`
 
   const content = `<div class="shop-window">${windowArt(false)}</div>
     <div class="merchant ${reaction === 'bear' ? 'wave' : reaction === 'eat' ? 'nibble' : ''}">
       ${reaction === 'bear' || reaction === 'eat' ? reactionBubble(reaction) : ''}
-      ${button('bear', 'くまさん', renderAssetFrame('animal:bear', animalArt('bear'), 'center-bottom'), 'token')}
+      ${button('bear', 'くまさん', renderAnimalFrame('bear', { happy: reaction === 'bear' || reaction === 'eat', fallbackSvg: animalArt('bear') }), 'token')}
     </div>
     ${ticket}${shelf}<div class="worktop"></div>${order ? '' : trayArt}`
 
@@ -403,21 +429,21 @@ function bakeryScene() {
 
 function shopScene() {
   const fullFurniture = world.objects.length >= 16
-  const badgeHtml = part ? carryBadge(partArt(part, tint), shapes[part], 'unpickPart') : ''
+  const badgeHtml = part ? carryBadge(renderPartFrame(part, tint, partArt(part, tint)), shapes[part], 'unpickPart') : ''
 
   const cells = build.cells.map((shape, index) => {
     const outline = build.expected[index]
     const isDropTarget = Boolean(part && (!build.recipe || !shape))
     return `<div class="assembly-cell ${build.support > 1 && !shape && outline ? 'glow' : ''} ${isDropTarget ? 'is-target' : ''}" data-drop="part" data-value="${index}">
       ${button('cell', shape ? shapes[shape] + 'を えらぶ' : `ここに おく ${index + 1}`,
-        shape ? partArt(shape, tint) : outline ? partArt(outline, tint) : icon('drop'),
+        shape ? renderPartFrame(shape, tint, partArt(shape, tint)) : outline ? renderPartFrame(outline, tint, partArt(outline, tint)) : icon('drop'),
         'token ' + (shape ? 'filled' : 'outline') + (index === fromCell ? ' selected' : '') + (isDropTarget && !shape ? ' destination' : ''),
         String(index), shape && !build.recipe ? 'data-drag="cell"' : '')}
     </div>`
   }).join('')
 
   const parts = build.options.map(shape =>
-    button('part', shapes[shape], partArt(shape, tint),
+    button('part', shapes[shape], renderPartFrame(shape, tint, partArt(shape, tint)),
       'token ' + (part === shape && fromCell === null ? 'selected' : ''),
       shape, `data-drag="part" aria-pressed="${part === shape && fromCell === null}"`)
   ).join('')
@@ -428,12 +454,12 @@ function shopScene() {
   }).join('')}</div>`
 
   const products = ['sculpture', 'chair', 'table', 'shelf'].map(kind =>
-    button('product', furniture[kind] + 'に する', renderAssetFrame('furniture:' + kind, furnitureArt(kind, tint, build.cells), 'furniture'),
+    button('product', furniture[kind] + 'に する', renderFurnitureFrame(kind, tint, build.cells, furnitureArt(kind, tint, build.cells), partArt),
       'token ' + (freeProduct === kind ? 'selected' : ''), kind, `aria-pressed="${freeProduct === kind}"`)
   ).join('')
 
   const models = `<div class="models" aria-label="みほん">${Object.keys(recipes).map(recipe =>
-    button('recipe', furniture[recipe] + 'の みほん', renderAssetFrame('furniture:' + recipe, furnitureArt(recipe, tint), 'furniture'),
+    button('recipe', furniture[recipe] + 'の みほん', renderFurnitureFrame(recipe, tint, null, furnitureArt(recipe, tint), partArt),
       'token ' + (build.recipe === recipe ? 'selected' : ''), recipe, `aria-pressed="${build.recipe === recipe}"`)
   ).join('')}</div>`
 
@@ -441,7 +467,7 @@ function shopScene() {
   const content = `${badgeHtml}<div class="shop-window">${windowArt(false)}</div><div class="tool-rack" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="merchant ${reaction === 'beaver' ? 'wave' : ''}">
     ${reaction === 'beaver' ? reactionBubble('beaver') : ''}
-    ${button('beaver', 'ビーバーさん', renderAssetFrame('animal:beaver', animalArt('beaver'), 'center-bottom'), 'token')}
+    ${button('beaver', 'ビーバーさん', renderAnimalFrame('beaver', { happy: reaction === 'beaver', fallbackSvg: animalArt('beaver') }), 'token')}
   </div>${models}
   <div class="worktop"></div><div class="assembly">${cells}</div>`
 
@@ -456,10 +482,11 @@ function shopScene() {
 
 function endScene() {
   const expired = sessionExpired()
+  const outfit = world.town.outfit
   return `<main class="end-shell" tabindex="-1">${townScene(false)}
   <div class="title-tools">${chip('gate', 'おとな', 'adult', '', '', 'adult-chip')}${developerBuild ? chip('developer', '開発', 'order') : ''}</div>
   <section class="pick-card ending">
-    <div class="goodbye">${renderAssetFrame('animal:' + (world.player ?? 'rabbit'), animalArt(world.player ?? 'rabbit'), 'center-bottom')}</div>
+    <div class="goodbye">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: true, fallbackSvg: animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined) })}</div>
     <h1>また あそぼうね</h1>
     <p>${persistenceError ? 'おとなの ひとを よんでね' : expired ? 'じかんに なったよ。おうちは そのまま まっているよ' : 'おうちは そのまま まっているよ'}</p>
     ${expired

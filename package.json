@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "for f in *.js; do node --check \"$f\" || exit 1; done",
-    "lint": "for f in *.js; do node --check \"$f\" || exit 1; done"
+    "build": "node scripts/sync-assets.mjs --strict && for f in *.js scripts/*.mjs; do node --check \"$f\" || exit 1; done",
+    "lint": "node scripts/sync-assets.mjs --verify-only --strict && for f in *.js scripts/*.mjs; do node --check \"$f\" || exit 1; done",
+    "assets:sync": "node scripts/sync-assets.mjs",
+    "assets:verify": "node scripts/sync-assets.mjs --verify-only --strict",
+    "assets:ingest": "node scripts/ingest-assets.mjs"
   },
   "dependencies": {
     "express": "^5.3.0"

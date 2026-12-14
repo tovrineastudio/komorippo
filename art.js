@@ -1,4 +1,5 @@
 import { palette } from './catalog.js?build=802df13e420c'
+import { renderUiIconFrame, renderReactionFrame } from './assets-registry.js?build=802df13e420c'
 
 function svg(body, box = '0 0 120 100') {
   return `<svg viewBox="${box}" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
@@ -128,7 +129,7 @@ const icons = {
 }
 
 export function icon(name) {
-  return svg(`<g stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">${icons[name] ?? ''}</g>`, '0 0 30 28')
+  return renderUiIconFrame(name, svg(`<g stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">${icons[name] ?? ''}</g>`, '0 0 30 28'))
 }
 
 // Non-verbal pictogram art for NPC & object ReactionBubbles
@@ -142,5 +143,6 @@ export function reactionArt(kind) {
     mail:'<rect x="7" y="11" width="26" height="18" rx="3" fill="#fff1cc" stroke="#7c5b43" stroke-width="2"/><path d="M7 12l13 10 13-10" fill="none" stroke="#7c5b43" stroke-width="2"/><circle cx="20" cy="22" r="3" fill="#d97b7f"/>',
     happy:'<circle cx="20" cy="20" r="11" fill="#f5d27a" stroke="#855d34" stroke-width="2"/><circle cx="16" cy="18" r="1.6" fill="#4e3629"/><circle cx="24" cy="18" r="1.6" fill="#4e3629"/><path d="M15 23q5 5 10 0" fill="none" stroke="#4e3629" stroke-width="2" stroke-linecap="round"/>'
   }
-  return svg(map[kind] ?? map.sparkle, '0 0 40 40')
+  const resolved = Object.hasOwn(map, kind) ? kind : 'sparkle'
+  return renderReactionFrame(resolved, svg(map[resolved], '0 0 40 40'))
 }

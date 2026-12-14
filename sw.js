@@ -1,22 +1,34 @@
+importScripts('./sw-assets.js')
+
 const PREFIX = 'little-woodland-'
 const BUILD = '802df13e420c'
-const CACHE = PREFIX + BUILD
+const ASSETS_REVISION = self.LW_ASSETS_REVISION || '00000000'
+const CACHE = PREFIX + BUILD + '-' + ASSETS_REVISION
 const scope = self.registration.scope
 const shell = new URL('./index.html?build=' + BUILD,scope).href
 const assets = new Set([
   './style.css','./catalog.js','./town.js','./town-art.js','./activities.js','./town-state.js',
-  './assets-registry.js','./venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
+  './assets-manifest.js','./assets-registry.js','./venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
 ].map(path => new URL(path + '?build=' + BUILD,scope).href))
 for (const path of ['./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png']) {
   assets.add(new URL(path,scope).href)
 }
+const officialAssets = new Set(
+  (Array.isArray(self.LW_ASSET_URLS) ? self.LW_ASSET_URLS : [])
+    .map(path => new URL(path,scope).href)
+)
+const officialAssetsPrefix = new URL('./assets/',scope).pathname
 const pages = new Set([new URL('./',scope).pathname,new URL('./index.html',scope).pathname])
 const info = new URL('./build-info.json',scope)
+const swAssetsUrl = new URL('./sw-assets.js',scope)
 
 self.addEventListener('install',event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
     await cache.addAll([shell,...assets].map(url => new Request(url,{cache:'reload'})))
+    if (officialAssets.size > 0) {
+      await cache.addAll([...officialAssets].map(url => new Request(url,{cache:'reload'})))
+    }
     // An older tab may remain open indefinitely. Activate only after the full new shell is cached.
     await self.skipWaiting()
   })())
@@ -32,7 +44,7 @@ self.addEventListener('fetch',event => {
   if (event.request.method !== 'GET') return
   const url = new URL(event.request.url)
   if (url.origin !== info.origin) return
-  if (url.pathname === info.pathname) {
+  if (url.pathname === info.pathname || url.pathname === swAssetsUrl.pathname) {
     event.respondWith(fetch(event.request,{cache:'no-store'}))
     return
   }
@@ -52,5 +64,17 @@ self.addEventListener('fetch',event => {
   if (assets.has(url.href)) {
     event.respondWith(caches.open(CACHE).then(async cache =>
       (await cache.match(event.request)) ?? fetch(event.request)))
+    return
+  }
+  if (officialAssets.has(url.href) || url.pathname.startsWith(officialAssetsPrefix)) {
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      const hit = await cache.match(event.request)
+      if (hit) return hit
+      const response = await fetch(event.request)
+      if (response && response.ok && response.status === 200) {
+        cache.put(event.request,response.clone())
+      }
+      return response
+    }))
   }
 })

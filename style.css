@@ -50,6 +50,7 @@ main:focus { outline: none; }
 
 /* Asset Abstraction Frame (visual decoupled from touch hitbox) */
 .asset-frame {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -71,6 +72,98 @@ main:focus { outline: none; }
 .asset-frame[data-anchor="item"] > .asset-img,
 .asset-frame[data-anchor="food"] > .asset-img {
   object-position: center bottom;
+}
+
+/* Official Background Layer (L0 full-bleed cover, preserves safe center zone) */
+.stage-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.stage-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+}
+.town-scene.has-bg-art .front-flowers { display: none; }
+.venue-stage.has-bg-art { background: #d2b994; }
+.venue-stage.has-bg-art::after { display: none; }
+
+/* Multi-layer Official Asset Composites (animal+outfit+hat+blanket, bread+filling+topping, sculpture+parts) */
+.animal-composite > .asset-layer,
+.bread-composite > .asset-layer,
+.furniture-composite > .asset-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.animal-composite > .asset-layer-outfit { z-index: 2; }
+.animal-composite > .asset-layer-hat { z-index: 3; }
+.animal-composite > .asset-layer-blanket { z-index: 4; }
+.bread-composite > .asset-layer-filling { z-index: 2; }
+.bread-composite > .asset-layer-topping { z-index: 3; }
+.sculpture-part-layer {
+  position: absolute;
+  z-index: 2;
+  width: 34.2%;
+  height: 41%;
+  pointer-events: none;
+}
+
+/* Official Fixed Stage Props (window, lamp, oven, curtain, farm plot) */
+.prop-frame.window-prop { width: 100%; height: 100%; }
+.lamp-button.has-prop-art {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+}
+.lamp-on .lamp-button.has-prop-art {
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 0 18px #fff0a5dd);
+}
+.oven-door.has-prop-art {
+  position: relative;
+  border: 0;
+  background: transparent;
+  min-height: clamp(64px, 12cqh, 96px);
+}
+.oven-door.has-prop-art.is-baked {
+  background: transparent;
+  box-shadow: none;
+}
+.oven-door.has-prop-art .oven-prop {
+  width: 100%;
+  height: clamp(64px, 12cqh, 96px);
+}
+.oven-baked-bread {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: 56%;
+  height: 52%;
+  pointer-events: none;
+}
+.theater-curtain-art {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.theater-curtain-art .curtain-frame > .asset-img {
+  object-fit: cover;
+  object-position: center center;
+}
+.farm-plot-art {
+  width: clamp(92px, 18cqw, 160px);
+  height: clamp(76px, 22cqh, 132px);
 }
 
 .game-frame {
@@ -144,7 +237,7 @@ main:focus { outline: none; }
   box-shadow: 0 3px 0 #75543652;
   transition: transform .12s, background-color .15s, border-color .15s;
 }
-.chip svg, .primary svg { width: 26px; height: 26px; flex: 0 0 auto; }
+.chip .ui-icon-frame, .primary .ui-icon-frame, .chip svg, .primary svg { width: 26px; height: 26px; flex: 0 0 auto; }
 .chip .caption { font-size: clamp(.72rem, 1.3vw, .94rem); white-space: nowrap; }
 .chip:active:not(:disabled), .primary:active, .plain:active { transform: translateY(2px); box-shadow: none; }
 .chip:disabled { opacity: .48; filter: grayscale(.35); }
@@ -171,8 +264,8 @@ main:focus { outline: none; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.icon-only > svg { width: 34px; height: 34px; }
 .icon-only > .asset-frame { width: 44px; height: 40px; }
+.icon-only > svg, .icon-only > .ui-icon-frame { width: 34px; height: 34px; }
 .audio-hear > .asset-frame { width: 46px; height: 42px; }
 .primary.icon-only {
   min-width: 112px;
@@ -180,14 +273,14 @@ main:focus { outline: none; }
   border-radius: 999px;
   padding: 12px 28px;
 }
-.primary.icon-only > svg { width: 44px; height: 44px; }
+.primary.icon-only > svg, .primary.icon-only > .ui-icon-frame { width: 44px; height: 44px; }
 .adult-chip {
   min-height: 46px;
   padding: .25rem .7rem;
   opacity: .88;
   font-size: .82rem;
 }
-.adult-chip svg { width: 20px; height: 20px; }
+.adult-chip svg, .adult-chip .ui-icon-frame { width: 20px; height: 20px; }
 .freeplay-switch {
   background: #f5ebd1;
   border-color: #8c6a4a;
@@ -355,10 +448,10 @@ main:focus { outline: none; }
   transform: translateX(-50%);
 }
 .building .asset-frame { width: 100%; aspect-ratio: 200 / 180; }
-.building svg { width: 100%; height: 100%; transition: transform .16s; overflow: visible; }
-button.building:active svg { transform: translateY(4px); }
+.building svg, .building .asset-img { width: 100%; height: 100%; transition: transform .16s; overflow: visible; }
+button.building:active svg, button.building:active .asset-img { transform: translateY(4px); }
 @media (hover:hover) {
-  button.building:hover svg { transform: translateY(-4px); }
+  button.building:hover svg, button.building:hover .asset-img { transform: translateY(-4px); }
   .token:hover:not(:disabled), .play-piece:hover:not(:disabled) { border-color: #7c583f; }
 }
 .building .caption {
@@ -421,7 +514,7 @@ button.building:active svg { transform: translateY(4px); }
   pointer-events: none;
 }
 .avatar.walk { animation: cross-town .5s ease both; }
-.avatar.walk svg { animation: walk .2s infinite alternate ease-in-out; }
+.avatar.walk svg, .avatar.walk .asset-img { animation: walk .2s infinite alternate ease-in-out; }
 .avatar.to-home { --walk-x: 20%; --walk-b: 28%; }
 .avatar.to-bakery { --walk-x: 50%; --walk-b: 42%; }
 .avatar.to-shop { --walk-x: 80%; --walk-b: 28%; }
@@ -911,7 +1004,7 @@ button.building:active svg { transform: translateY(4px); }
 .assembly-cell .token { width: 100%; height: 100%; }
 .assembly-cell .outline { border: 3px dashed #916b4c; background: #fff6dc88; }
 .assembly-cell .outline.destination { border-color: #3a7d44; background: #fff7d6dd; }
-.assembly-cell .outline svg { opacity: .45; }
+.assembly-cell .outline svg, .assembly-cell .outline .asset-img { opacity: .45; }
 
 .parts, .products { display: flex; align-items: center; gap: 10px; }
 .products .token { width: 62px; height: 58px; flex: 0 0 62px; }
@@ -950,7 +1043,7 @@ button.building:active svg { transform: translateY(4px); }
   background: var(--paint);
   color: #fffef5;
 }
-.paint i svg { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px #00000055); }
+.paint i svg, .paint i .ui-icon-frame { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px #00000055); }
 .paint.selected {
   transform: scale(1.1);
   border: 3px solid var(--green);
@@ -1307,7 +1400,7 @@ button.building:active svg { transform: translateY(4px); }
   background: #fff4d6;
   border-color: var(--full);
 }
-.store-cue svg { width: 18px; height: 18px; }
+.store-cue svg, .store-cue .ui-icon-frame { width: 18px; height: 18px; }
 
 /* Prop seated animal composited ON top of chair/bed (no vertical stacking) */
 .prop-composite { position: relative; display: block; width: 100%; height: 100%; }
@@ -1464,9 +1557,9 @@ button.building:active svg { transform: translateY(4px); }
   justify-content: center;
   pointer-events: none;
 }
-.activity-star-badge svg { width: 16px; height: 16px; }
+.activity-star-badge svg, .activity-star-badge .ui-icon-frame { width: 16px; height: 16px; }
 .activity-thumb { width: 46px; height: 42px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-.activity-thumb > svg { width: 34px; height: 34px; }
+.activity-thumb > svg, .activity-thumb > .ui-icon-frame { width: 34px; height: 34px; }
 
 /* ==================== INVENTORY DRAWER (C-07: Replaces <details>) ==================== */
 .inventory-wrap { position: relative; display: inline-flex; align-items: center; }
@@ -1476,7 +1569,7 @@ button.building:active svg { transform: translateY(4px); }
   gap: 6px;
   padding: 6px 12px;
 }
-.bag-toggle > svg { width: 30px; height: 30px; }
+.bag-toggle > svg, .bag-toggle > .ui-icon-frame { width: 30px; height: 30px; }
 .bag-toggle.is-open { background: var(--green-soft); border-color: var(--green); }
 .bag-peeks { display: inline-flex; align-items: center; gap: 2px; }
 .bag-peek { width: 28px; height: 26px; display: inline-flex; }
@@ -1514,7 +1607,7 @@ button.building:active svg { transform: translateY(4px); }
   margin-bottom: 8px;
 }
 .drawer-title { display: inline-flex; align-items: center; gap: 6px; font-size: .96rem; }
-.drawer-title svg { width: 24px; height: 24px; }
+.drawer-title svg, .drawer-title .ui-icon-frame { width: 24px; height: 24px; }
 .drawer-close { min-height: 44px; min-width: 44px; padding: 4px 10px; }
 .shared-items { display: flex; gap: 10px; padding: 4px; overflow-x: auto; }
 .shared-items .play-piece { flex: 0 0 88px; width: 88px; min-height: 82px; }
@@ -1746,7 +1839,7 @@ button.building:active svg { transform: translateY(4px); }
 .task-buttons .icon-only { min-width: 68px; min-height: 64px; }
 .task-buttons .done-next { min-width: 96px; min-height: 68px; border-radius: 999px; }
 .trial-done-art { display: inline-flex; justify-content: center; gap: 12px; height: 74px; margin: 6px auto; }
-.trial-done-art svg { width: 70px; height: 70px; }
+.trial-done-art svg, .trial-done-art .reaction-frame { width: 70px; height: 70px; }
 
 .signal-train { width: 92px; height: 76px; margin: 4px auto; }
 .signal-train.departing { animation: departing .48s ease-out both; }
@@ -1797,7 +1890,7 @@ button.building:active svg { transform: translateY(4px); }
   background: #f5ebd0f5;
   border-color: #7c684e;
 }
-.session-note svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.session-note svg, .session-note .ui-icon-frame { width: 20px; height: 20px; flex: 0 0 auto; }
 .session-note[hidden], .feedback[hidden] { display: none; }
 
 /* ==================== DRAG GHOST & PARENT OVERLAYS (L9) ==================== */
@@ -1880,16 +1973,22 @@ button.building:active svg { transform: translateY(4px); }
 .eyes { transform-origin: center; animation: blink 6s infinite; }
 .smoke { animation: smoke 5s infinite; transform-origin: 140px 9px; }
 .wave .paw { transform-origin: 83px 76px; animation: wave .7s 1; }
-.wiggle svg { transform-origin: center bottom; animation: wiggle .7s 1; }
-.nibble svg { animation: walk .2s 3 alternate; }
+.wiggle svg, .wiggle .asset-img { transform-origin: center bottom; animation: wiggle .7s 1; }
+.nibble svg, .nibble .asset-img { animation: walk .2s 3 alternate; }
 .venue-stage.reacting .venue-host { animation: walk .22s alternate 2; }
 .venue-stage.reacting-blanket .venue-host { filter: drop-shadow(0 4px 8px #9e6658); }
 .venue-stage.reacting-eat .venue-host .play-piece svg,
-.venue-stage.reacting-water .venue-host .play-piece svg { animation: walk .24s alternate 2; }
-.venue-stage.reacting-letter .venue-host .play-piece svg { animation: walk .24s ease-out alternate 2; }
+.venue-stage.reacting-eat .venue-host .play-piece .asset-img,
+.venue-stage.reacting-water .venue-host .play-piece svg,
+.venue-stage.reacting-water .venue-host .play-piece .asset-img { animation: walk .24s alternate 2; }
+.venue-stage.reacting-letter .venue-host .play-piece svg,
+.venue-stage.reacting-letter .venue-host .play-piece .asset-img { animation: walk .24s ease-out alternate 2; }
 .venue-stage.reacting-car .venue-host .play-piece svg,
-.venue-stage.reacting-music .venue-host .play-piece svg { animation: walk .16s ease alternate 4; }
-.venue-stage.reacting-brush .venue-host .play-piece svg { transform: rotate(-5deg); }
+.venue-stage.reacting-car .venue-host .play-piece .asset-img,
+.venue-stage.reacting-music .venue-host .play-piece svg,
+.venue-stage.reacting-music .venue-host .play-piece .asset-img { animation: walk .16s ease alternate 4; }
+.venue-stage.reacting-brush .venue-host .play-piece svg,
+.venue-stage.reacting-brush .venue-host .play-piece .asset-img { transform: rotate(-5deg); }
 
 @keyframes blink { 0%, 90%, 97%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } }
 @keyframes smoke { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translate(3px, -6px); opacity: .8; } }
@@ -1998,7 +2097,7 @@ button.building:active svg { transform: translateY(4px); }
   .place-title small { display: none; }
   .place-title h1 { font-size: clamp(.95rem, 4.2vw, 1.25rem); }
   .topbar .chip { min-height: 46px; min-width: 46px; padding: 4px 8px; }
-  .topbar .chip svg { width: 22px; height: 22px; }
+  .topbar .chip svg, .topbar .chip .ui-icon-frame { width: 22px; height: 22px; }
   .equipped-player { width: 32px; height: 28px; }
 
   .title-card { left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(88%, 380px); }
@@ -2021,8 +2120,8 @@ button.building:active svg { transform: translateY(4px); }
   .play-piece { min-width: 58px; min-height: 58px; width: clamp(60px, 16vw, 74px); padding: 5px; }
   .play-piece > svg, .play-piece > .asset-frame { width: 42px; height: 38px; }
   .icon-only { min-width: 52px; min-height: 52px; padding: 6px; }
-  .icon-only > svg { width: 28px; height: 28px; }
   .icon-only > .asset-frame { width: 34px; height: 30px; }
+  .icon-only > svg, .icon-only > .ui-icon-frame { width: 28px; height: 28px; }
   .activity-chip { min-width: 56px; min-height: 54px; }
   .activity-thumb { width: 38px; height: 34px; }
   .venue-host .play-piece > svg, .venue-host .play-piece > .asset-frame { width: 100%; height: 100%; }

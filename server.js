@@ -13,11 +13,29 @@ const BLOCKED_PATHS = new Set([
   '/server.js',
   '/package.json',
   '/package-lock.json',
+  '/assets/stimuli-approvals.json',
+]);
+
+const NO_CACHE_PATHS = new Set([
+  '/sw.js',
+  '/sw-assets.js',
+  '/build-info.json',
+  '/assets-manifest.js',
 ]);
 
 app.use((req, res, next) => {
-  if (BLOCKED_PATHS.has(req.path) || req.path.startsWith('/node_modules')) {
+  if (
+    BLOCKED_PATHS.has(req.path) ||
+    req.path.startsWith('/node_modules') ||
+    req.path === '/scripts' ||
+    req.path.startsWith('/scripts/')
+  ) {
     return res.status(404).end();
+  }
+  if (NO_CACHE_PATHS.has(req.path)) {
+    res.setHeader('Cache-Control', 'no-cache');
+  } else if (req.path.startsWith('/assets/') && typeof req.query.v === 'string' && req.query.v.length > 0) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   }
   next();
 });

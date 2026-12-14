@@ -1,10 +1,22 @@
 import { animals, breads, palette, colorNames } from './catalog.js?build=802df13e420c'
-import { animalArt, breadArt, furnitureArt, icon, reactionArt } from './art.js?build=802df13e420c'
+import { animalArt, breadArt, furnitureArt, partArt, icon, reactionArt } from './art.js?build=802df13e420c'
 import { itemArt } from './town-art.js?build=802df13e420c'
 import { activities, availableAnswers, sortingPrompt } from './activities.js?build=802df13e420c'
 import { districts, storyPages, townItems, venues } from './town.js?build=802df13e420c'
 import { townAvailable } from './town-state.js?build=802df13e420c'
-import { renderAssetFrame, renderStimulusFrame, activityIconKey } from './assets-registry.js?build=802df13e420c'
+import {
+  renderStimulusFrame,
+  renderBackgroundLayer,
+  hasBackgroundArt,
+  renderPropFrame,
+  hasExternalAsset,
+  renderAnimalFrame,
+  hasAnimalBlanketOverlay,
+  renderFurnitureFrame,
+  renderBreadFrame,
+  renderItemFrame,
+  activityIconKey,
+} from './assets-registry.js?build=802df13e420c'
 
 export function newVenuePlay() {
   return {
@@ -33,15 +45,17 @@ export function playLabel(key) {
 }
 
 export function playArt(key, chosenTint) {
+  if (!key) return ''
   const [prefix, token] = key.includes(':') ? key.split(':') : ['', key]
-  if (Object.hasOwn(animals, token)) return renderAssetFrame('animal:' + token, animalArt(token), 'center-bottom')
-  if (Object.hasOwn(breads, token)) return renderAssetFrame('bread:' + token, breadArt(token), 'food')
-  const color = chosenTint ? palette[chosenTint] : palette[prefix] ?? ({
+  if (Object.hasOwn(animals, token)) return renderAnimalFrame(token, { fallbackSvg: animalArt(token) })
+  if (Object.hasOwn(breads, token)) return renderBreadFrame(token, false, undefined, undefined, breadArt(token))
+  const effectiveTint = chosenTint || (Object.hasOwn(palette, prefix) ? prefix : '')
+  const color = effectiveTint ? palette[effectiveTint] : ({
     apple:'#c77b67', leaf:'#83a16f', carrot:'#d89b57', go:'#7ba27b', halt:'#ad716c',
     flower:'#ce8791', emptyPlate:'#f3e3ba', wave:'#6e969e', water:'#83acb9'
   })[token]
   const raw = itemArt(token, color, sizeMap[prefix] ?? 1)
-  return renderAssetFrame('item:' + key + (chosenTint ? ':' + chosenTint : ''), raw, 'item')
+  return renderItemFrame(token, effectiveTint, raw)
 }
 
 // Controlled cognitive stimulus renderer — isolated from decorative world asset overrides
@@ -170,10 +184,10 @@ export function townPalette(world, place, play = newVenuePlay()) {
         const label = playLabel(item.kind) + (item.recipient && venues[item.recipient] ? '・' + venues[item.recipient].name + ' あて' : '')
         return piece('useTown', item.id, objectAppearance(item) + (isPlaced ? `<span class="placed-pin" aria-hidden="true">${icon('pin')}</span>` : ''), label, isPlaced ? 'is-placed' : '', `aria-pressed="${isPlaced}"`)
       }).join('')}
-      ${food.map(item => piece('useFood', item.id, renderAssetFrame('bread:' + item.kind, breadArt(item.kind, item.baked, 'filling' in item ? item.filling : undefined, 'topping' in item ? item.topping : undefined), 'food'), breads[item.kind])).join('')}
+      ${food.map(item => piece('useFood', item.id, renderBreadFrame(item.kind, item.baked, 'filling' in item ? item.filling : undefined, 'topping' in item ? item.topping : undefined, breadArt(item.kind, item.baked, 'filling' in item ? item.filling : undefined, 'topping' in item ? item.topping : undefined)), breads[item.kind])).join('')}
       ${furniture.map(item => {
         const isPlaced = placedProps.has(item.id)
-        return piece('useProp', item.id, renderAssetFrame('furniture:' + item.kind, furnitureArt(item.kind, item.tint, item.parts), 'furniture') + (isPlaced ? `<span class="placed-pin" aria-hidden="true">${icon('pin')}</span>` : ''), isPlaced ? 'おいてる かぐ' : 'かぐを おく', isPlaced ? 'is-placed' : '', `aria-pressed="${isPlaced}"`)
+        return piece('useProp', item.id, renderFurnitureFrame(item.kind, item.tint, item.parts, furnitureArt(item.kind, item.tint, item.parts), partArt) + (isPlaced ? `<span class="placed-pin" aria-hidden="true">${icon('pin')}</span>` : ''), isPlaced ? 'おいてる かぐ' : 'かぐを おく', isPlaced ? 'is-placed' : '', `aria-pressed="${isPlaced}"`)
       }).join('')}
     </div>
   </div>` : ''
@@ -213,9 +227,9 @@ export function worldDisplay(world, place, play) {
     const selected = play.selected === 'prop-' + item.id
     const justPlaced = play.lastPlacedId === 'prop-' + item.id ? ' just-placed' : ''
     const showStore = selected || propsFull
-    const seated = play.seated === item.id ? `<span class="prop-seated-animal" aria-hidden="true">${animalArt('cat')}</span>` : ''
+    const seated = play.seated === item.id ? `<span class="prop-seated-animal" aria-hidden="true">${renderAnimalFrame('cat', { happy: true, fallbackSvg: animalArt('cat') })}</span>` : ''
     return `<div class="display-slot prop-slot ${selected ? 'is-selected' : ''} ${propsFull ? 'is-full-cue' : ''}${justPlaced}">
-      ${piece('playProp', item.id, `<span class="prop-composite">${renderAssetFrame('furniture:' + item.kind, furnitureArt(item.kind, item.tint, item.parts), 'furniture')}${seated}</span>`, item.kind === 'chair' || item.kind === 'bed' ? 'どうぶつを のせる' : 'かぐの ばしょを かえる', selected ? 'selected' : '')}
+      ${piece('playProp', item.id, `<span class="prop-composite">${renderFurnitureFrame(item.kind, item.tint, item.parts, furnitureArt(item.kind, item.tint, item.parts), partArt)}${seated}</span>`, item.kind === 'chair' || item.kind === 'bed' ? 'どうぶつを のせる' : 'かぐの ばしょを かえる', selected ? 'selected' : '')}
       ${showStore ? tool('storeProp', item.id, icon('store'), 'しまう', propsFull ? 'store-cue icon-only is-guided' : 'store-cue icon-only') : ''}
     </div>`
   }).join('')
@@ -431,8 +445,8 @@ export function venueScene(place, world, play, trial, heading, react) {
     },
     station: () =>
       actionTile('together', chosen ? 'おろす' : 'のせる', chosen ? 'selected' : '') +
-      piece('local', 'seat-left', animalArt('cat'), 'ねこさん', play.layout.includes('cat') ? 'selected' : '', `aria-pressed="${play.layout.includes('cat')}"`) +
-      piece('local', 'seat-right', animalArt('squirrel'), 'りすさん', play.layout.includes('squirrel') ? 'selected' : '', `aria-pressed="${play.layout.includes('squirrel')}"`) +
+      piece('local', 'seat-left', renderAnimalFrame('cat', { happy: play.layout.includes('cat'), fallbackSvg: animalArt('cat') }), 'ねこさん', play.layout.includes('cat') ? 'selected' : '', `aria-pressed="${play.layout.includes('cat')}"`) +
+      piece('local', 'seat-right', renderAnimalFrame('squirrel', { happy: play.layout.includes('squirrel'), fallbackSvg: animalArt('squirrel') }), 'りすさん', play.layout.includes('squirrel') ? 'selected' : '', `aria-pressed="${play.layout.includes('squirrel')}"`) +
       actionTile(play.moving ? 'halt' : 'go', play.moving ? 'とめる' : 'うごかす', play.moving ? 'selected' : 'is-guided') +
       `<div class="station-stops" role="group" aria-label="いきさき">${Object.entries(districts).map(([key, value], i) =>
         tool('ride', key, playArt(districtIcons[i] ?? 'train'), value.label, 'icon-only')).join('')}</div>`,
@@ -511,9 +525,12 @@ export function venueScene(place, world, play, trial, heading, react) {
   } else if (place === 'theater') {
     const backdropKey = nonPropLayout.find(k => ['sun','wave','seed','water','flower','leaf','boat'].includes(k))
     const actors = nonPropLayout.filter(k => ['rabbit','cat','fox'].includes(k))
-    centerStageHtml = `<div class="theater-box ${play.stage ? 'curtain-open' : 'curtain-closed'}">
-      <div class="theater-curtain-left" aria-hidden="true"></div>
-      <div class="theater-curtain-right" aria-hidden="true"></div>
+    const curtainKey = play.stage ? 'prop:curtain-open' : 'prop:curtain-closed'
+    const hasCurtainArt = hasExternalAsset(curtainKey)
+    centerStageHtml = `<div class="theater-box ${play.stage ? 'curtain-open' : 'curtain-closed'} ${hasCurtainArt ? 'has-curtain-art' : ''}">
+      ${hasCurtainArt
+        ? `<div class="theater-curtain-art" aria-hidden="true">${renderPropFrame(curtainKey, '', 'center', 'curtain-frame')}</div>`
+        : '<div class="theater-curtain-left" aria-hidden="true"></div><div class="theater-curtain-right" aria-hidden="true"></div>'}
       <button type="button" data-act="sceneObject" data-value="curtain" class="theater-curtain-hit" aria-label="${play.stage ? 'まくを しめる' : 'まくを あける'}"></button>
       <div class="theater-backdrop">${backdropKey ? playArt(backdropKey, play.tint) : playArt('sun')}</div>
       <div class="theater-actors">${actors.map(k => `<span class="theater-actor">${playArt(k)}</span>`).join('')}</div>
@@ -532,30 +549,47 @@ export function venueScene(place, world, play, trial, heading, react) {
     const postPreview = place === 'post' && chosen
       ? objectAppearance({ id: 'preview', kind: 'letter', tint: play.tint, detail: nonPropLayout.join(':'), recipient: play.recipient })
       : ''
+    const farmIdleSoil = place === 'farm' && play.stage === 0 && hasExternalAsset('prop:farm-soil')
+      ? renderPropFrame('prop:farm-soil', '', 'center-bottom', 'farm-plot-art')
+      : ''
+    const directArt = place === 'farm' && play.stage === 1
+      ? renderPropFrame('prop:farm-sprout', playArt('seed'), 'center-bottom')
+      : current ? playArt(current, play.tint) : ''
     const result = place === 'florist' && play.blooms.length
       ? objectAppearance({ id: 'preview', kind: chosen === 'pot' ? 'pot' : 'flower', tint: play.tint, blooms: play.blooms })
       : postPreview
       ? postPreview
       : current && directAction
-      ? piece('sceneObject', directAction, playArt(current, play.tint), playLabel(directAction), 'stage-direct is-guided')
-      : current ? playArt(current, play.tint) : ''
+      ? piece('sceneObject', directAction, directArt, playLabel(directAction), 'stage-direct is-guided')
+      : current ? playArt(current, play.tint) : farmIdleSoil
     const layoutArt = place === 'post' ? '' : nonPropLayout.map(key => playArt(key, play.tint)).join('')
     centerStageHtml = `<div class="venue-result">${result}${layoutArt}</div>`
   }
 
-  const hostOverlay = place === 'care' && chosen === 'blanket'
+  const blanketOnHost = place === 'care' && chosen === 'blanket'
+  const useCompositeBlanket = blanketOnHost && hasExternalAsset('animal:' + venue.host) && hasAnimalBlanketOverlay()
+  const hostArt = renderAnimalFrame(venue.host, {
+    happy: Boolean(react),
+    blanket: useCompositeBlanket,
+    fallbackSvg: animalArt(venue.host),
+  })
+  const hostOverlay = blanketOnHost && !useCompositeBlanket
     ? `<span class="care-blanket-overlay" aria-hidden="true">${playArt('blanket')}</span>` : ''
 
-  const stage = `<div class="venue-stage ${play.moving ? 'moving ' : ''}${react ? 'reacting reacting-' + react : ''}">
+  const venueBgKey = 'bg:venue-' + place
+  const hasBg = hasBackgroundArt(venueBgKey)
+
+  const stage = `<div class="venue-stage ${hasBg ? 'has-bg-art ' : ''}${play.moving ? 'moving ' : ''}${react ? 'reacting reacting-' + react : ''}">
+    ${renderBackgroundLayer(venueBgKey, '')}
     ${stageHeader ? `<div class="stage-meta">${stageHeader}</div>` : ''}
     <div class="venue-prop" aria-hidden="true">${playArt(venue.emblem)}</div>
     <div class="venue-host">
       ${react ? reactionBubble(react) : ''}
-      ${piece('hostPlay', '', animalArt(venue.host) + hostOverlay, animals[venue.host])}
+      ${piece('hostPlay', '', hostArt + hostOverlay, animals[venue.host])}
     </div>
     ${centerStageHtml}
     ${place === 'clothes' || place === 'theater'
-      ? `<div class="venue-player">${react && place === 'clothes' ? reactionBubble('sparkle') : ''}${renderAssetFrame('animal:' + (world.player ?? 'rabbit'), animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined), 'center-bottom')}</div>`
+      ? `<div class="venue-player">${react && place === 'clothes' ? reactionBubble('sparkle') : ''}${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: Boolean(react), fallbackSvg: animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined) })}</div>`
       : ''}
     ${worldDisplay(world, place, play)}
   </div>`

@@ -1,0 +1,4 @@
+{
+  "$comment": "Cognitive task stimulus explicit reuse approval ledger. Never auto-inherit from EXTERNAL_ASSETS. Only reuse_verifiable keys may be approved here with verified: true after STIMULUS_CONSTRAINTS inspection.",
+  "approvals": {}
+}
