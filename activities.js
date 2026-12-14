@@ -116,8 +116,10 @@ export function beginTrial(id       ,mode           , recent          ,now      
 export function proceedTrial(trial      ,now       ) {
   const kind = activities[trial.id].kind
   if (trial.phase === 'preview' && kind !== 'audio' && now < trial.readyAt) return
-  if (trial.phase === 'preview') trial.phase = kind === 'update' ? 'change':'respond'
-  else if (trial.phase === 'change') trial.phase = 'respond'
+  if (trial.phase === 'preview') {
+    trial.phase = kind === 'update' ? 'change':'respond'
+    if (trial.phase === 'change') trial.readyAt = now + 3400
+  } else if (trial.phase === 'change') trial.phase = 'respond'
 }
 export function availableAnswers(trial      ) {
   const kind = activities[trial.id].kind

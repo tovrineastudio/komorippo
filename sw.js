@@ -1,11 +1,11 @@
 const PREFIX = 'little-woodland-'
-const BUILD = '58e8cdc1ce57'
+const BUILD = '802df13e420c'
 const CACHE = PREFIX + BUILD
 const scope = self.registration.scope
 const shell = new URL('./index.html?build=' + BUILD,scope).href
 const assets = new Set([
   './style.css','./catalog.js','./town.js','./town-art.js','./activities.js','./town-state.js',
-  './venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
+  './assets-registry.js','./venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
 ].map(path => new URL(path + '?build=' + BUILD,scope).href))
 for (const path of ['./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png']) {
   assets.add(new URL(path,scope).href)
