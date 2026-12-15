@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Official Asset Manifest Sync & Validator for Little Woodland (Ver.2.0)
+// Official Asset Manifest Sync & Validator for Komorippo / こもりっぽ (Ver.2.0)
 // Single source of truth: ASSET_MANIFEST.csv (216 new official assets + 42 reuse candidates + 3 PWA).
 // Generates:
 //   - assets-manifest.js (static browser manifest imported by assets-registry.js)
@@ -767,7 +767,7 @@ if (isMain) {
   if (jsonOut) {
     console.log(JSON.stringify(report, null, 2))
   } else {
-    console.log(`[Little Woodland Asset Sync Ver.2.0] revision=${report.assetsRevision}`)
+    console.log(`[Komorippo (こもりっぽ) Asset Sync Ver.2.0] revision=${report.assetsRevision}`)
     console.log(
       `  新規制作対象: ${report.newProductionPresent} / ${report.newProductionTotal} (未制作フォールバック: ${report.newProductionMissing})`
     )

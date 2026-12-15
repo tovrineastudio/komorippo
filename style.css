@@ -354,16 +354,25 @@ main:focus { outline: none; }
 }
 .sprig { color: #825c44; font-family: Georgia, serif; font-size: 2rem; line-height: 1; }
 .title-card h1 {
-  margin: .06em 0 .16em;
-  font-family: Georgia, serif;
+  margin: .14em 0 0;
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", sans-serif;
   color: #345645;
   font-weight: 800;
-  font-size: clamp(2.3rem, 5.5vw, 5.4rem);
-  line-height: .86;
-  letter-spacing: -.05em;
+  font-size: clamp(2.1rem, 4.6vw, 3.8rem);
+  line-height: 1.12;
+  letter-spacing: .04em;
+  white-space: nowrap;
 }
-.title-card p { margin: 1.1em 0 1em; font-size: clamp(.95rem, 1.6vw, 1.3rem); letter-spacing: .09em; }
-.title-card small { margin-top: 1.2rem; display: block; letter-spacing: .19em; text-transform: uppercase; font-size: .64rem; }
+.title-card .title-en {
+  display: block;
+  margin: .18rem 0 0;
+  font-family: Georgia, serif;
+  color: var(--subink);
+  font-size: clamp(.82rem, 1.25vw, 1rem);
+  letter-spacing: .16em;
+}
+.title-card p { margin: .85em 0 1em; font-size: clamp(.95rem, 1.6vw, 1.3rem); letter-spacing: .09em; }
+.title-card small { margin-top: 1.2rem; display: block; letter-spacing: .14em; font-size: .68rem; }
 
 .pick-card {
   width: min(92%, 680px);
@@ -390,6 +399,7 @@ main:focus { outline: none; }
 .pick-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .goodbye { width: min(36%, 148px); height: 124px; margin: 0 auto 8px; }
 .ending p { margin: .5rem 0 1.25rem; }
+.ending .ending-brand { display: block; margin-top: 1.1rem; font-size: .68rem; letter-spacing: .12em; color: var(--subink); }
 
 /* ==================== TOWN MAP: 3-ZONE NON-OVERLAPPING FLEX ==================== */
 .town-shell {

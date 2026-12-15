@@ -22,7 +22,7 @@ import {
   installAssetErrorFallback,
 } from './assets-registry.js?build=802df13e420c'
 
-const buildInformation = '<p class="build-information">Ver. 0.3.0-alpha.1 · ビルド 802df13e420c · <time datetime="2026-12-14T00:49:52.087Z">2026-12-14T00:49:52.087Z</time></p>'
+const buildInformation = '<p class="build-information">こもりっぽ ～ちいさなどうぶつの街～（Komorippo） · Tovrinea Studio · Ver. 0.3.0-alpha.1 · ビルド 802df13e420c · <time datetime="2026-12-14T00:49:52.087Z">2026-12-14T00:49:52.087Z</time></p>'
 const developerBuild = 'production' === 'development'
 const saveKey = developerBuild ? SAVE_KEY + '.developer' : SAVE_KEY
 const app = document.querySelector('#app')
@@ -267,9 +267,9 @@ function townScene(active) {
 function titleScene() {
   return `<main class="title-shell" tabindex="-1">
   ${townScene(false)}<div class="title-tools">${chip('gate', 'おとな', 'adult', '', '', 'adult-chip')}${developerBuild ? chip('developer', '開発', 'order') : ''}</div>
-  <section class="title-card"><div class="sprig" aria-hidden="true">✿</div><h1>Little<br>Woodland</h1>
+  <section class="title-card"><div class="sprig" aria-hidden="true">✿</div><h1>こもりっぽ</h1><span class="title-en" lang="en">Komorippo</span>
   <p>ちいさなどうぶつの街</p>${button('start', world.player ? 'つづける' : 'あそぶ', icon('play'), 'primary start icon-only')}
-  <small>Nox Lume Studio</small></section></main>`
+  <small>Tovrinea Studio</small></section></main>`
 }
 function chooseScene() {
   return `<main class="choose-shell" tabindex="-1">${townScene(false)}
@@ -494,6 +494,7 @@ function endScene() {
     ${expired
       ? `<p class="ending-note">もういちど あそぶときは おとなの ひとと ひらいてね</p>${chip('gate', 'おとなの ひとと タイトルへ', 'adult', '', '', 'end-action')}`
       : chip('title', 'タイトルへ', 'play', '', '', 'primary-chip icon-only end-action')}
+    <small class="ending-brand">こもりっぽ · Tovrinea Studio</small>
   </section></main>`
 }
 
@@ -521,7 +522,7 @@ function overlay() {
     <p>利用時間は開始からの経過時間です。画面を閉じたり別のアプリに切り替えたりした時間も含みます。</p></fieldset>
     <fieldset><legend>音量</legend>${[['music', 'BGM'], ['effects', '効果音'], ['voice', '説明音声']].map(([key, label]) => `<label>${label}<input name="${key}" type="range" min="0" max="100" value="${world.settings[key]}"><output>${world.settings[key]}</output></label>`).join('')}
     <p>日本語の端末内音声が利用できる場合に、短い説明を読み上げます。</p></fieldset>
-    <section><h3>この街でできること</h3><p>パン屋は見比べや短期記憶、工房は形の対応や組み立て、おうちは配置やごっこ遊びを経験できる場所です。プレイ結果による発達評価や学習効果の判定は行いません。</p></section>
+    <section><h3>こもりっぽ ～ちいさなどうぶつの街～ について</h3><p>暮らすことそのものが、学びになる。子どもには夢中になれる遊びを。保護者には安心して渡せる時間を。</p><p>パン屋は見比べや短期記憶、工房は形の対応や組み立て、おうちは配置やごっこ遊びを経験できる場所です。プレイ結果による発達評価や学習効果の判定は行いません。</p></section>
     ${parentTownSettings()}<section><h3>端末内の保存データ</h3><p role="status">${persistenceError || '家具、食品、配置、設定をこのブラウザに保存します。'}</p><button type="button" class="plain" data-act="reset">保存データを消去…</button></section>
     <div class="parent-footer">${playing() ? chip('parentFinish', 'いま遊びを終える', 'stop') : ''}${sessionExpired() ? chip('renew', '新しい利用時間でタイトルへ戻る', 'play', '', '', 'primary-chip') : ''}</div></section></div>`
   return ''
@@ -533,11 +534,11 @@ function render() {
   const content = screen === 'title' ? titleScene()
     : screen === 'choose' ? chooseScene()
     : screen === 'town'
-      ? `<main class="town-shell" tabindex="-1">${header(districts[district].label, 'LITTLE WOODLAND')}<div class="town-stage">${townScene(true)}</div>${districtNav()}</main>`
+      ? `<main class="town-shell" tabindex="-1">${header(districts[district].label, 'Komorippo')}<div class="town-stage">${townScene(true)}</div>${districtNav()}</main>`
     : screen === 'home' ? homeScene()
     : screen === 'bakery' ? (trial ? '<main class="venue" tabindex="-1">' + header(places.bakery, 'BEAR’S BAKERY') + renderTrial(trial, reaction) + '</main>' : bakeryScene())
     : screen === 'shop' ? shopScene()
-    : Object.hasOwn(venues, screen) ? venueScene(screen, world, venuePlay, trial, header(venues[screen].name, 'LITTLE WOODLAND'), reaction)
+    : Object.hasOwn(venues, screen) ? venueScene(screen, world, venuePlay, trial, header(venues[screen].name, 'Komorippo'), reaction)
     : endScene()
   app.classList.toggle('reduced', world.settings.reduce)
   app.classList.toggle('is-focused-task', Boolean(trial || order || build.recipe))
@@ -1585,7 +1586,7 @@ function exportBackup() {
   const locationUrl = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = locationUrl
-  a.download = 'little-woodland-backup.json'
+  a.download = 'komorippo-backup.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(locationUrl), 500)
   dataNote = 'バックアップを作成しました。'

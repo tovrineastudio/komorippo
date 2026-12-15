@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Official Asset Ingest CLI for Little Woodland
+// Official Asset Ingest CLI for Komorippo / こもりっぽ
 // Accepts individual files, multiple files, or directories of official image files,
 // resolves each file against ASSET_MANIFEST.csv by exact official filename,
 // copies/replaces into its designated /assets/<category>/ directory,

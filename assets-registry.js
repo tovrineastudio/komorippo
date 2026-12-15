@@ -1,4 +1,4 @@
-// Asset Registry & Abstraction Layer for Little Woodland Ver.0.3 alpha (Rev. 2.0)
+// Asset Registry & Abstraction Layer for Komorippo / こもりっぽ (formerly Little Woodland) Ver.0.3 alpha (Rev. 2.0)
 // Single source of truth: ASSET_MANIFEST.csv -> scripts/sync-assets.mjs -> assets-manifest.js
 // - World / free-play / UI art (EXTERNAL_ASSETS) is strictly separated from cognitive task
 //   stimuli (EXTERNAL_STIMULUS_ASSETS) so decorative art can NEVER alter cognitive task conditions.
