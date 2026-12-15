@@ -94,7 +94,7 @@ main:focus { outline: none; }
 .venue-stage.has-bg-art { background: #d2b994; }
 .venue-stage.has-bg-art::after { display: none; }
 
-/* Multi-layer Official Asset Composites (animal+outfit+hat+blanket, bread+filling+topping, sculpture+parts) */
+/* Multi-layer Official Asset Composites (care animal+blanket, bread+filling+topping, sculpture+parts) */
 .animal-composite > .asset-layer,
 .bread-composite > .asset-layer,
 .furniture-composite > .asset-layer {
@@ -103,8 +103,6 @@ main:focus { outline: none; }
   width: 100%;
   height: 100%;
 }
-.animal-composite > .asset-layer-outfit { z-index: 2; }
-.animal-composite > .asset-layer-hat { z-index: 3; }
 .animal-composite > .asset-layer-blanket { z-index: 4; }
 .bread-composite > .asset-layer-filling { z-index: 2; }
 .bread-composite > .asset-layer-topping { z-index: 3; }
@@ -1975,6 +1973,8 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 .wave .paw { transform-origin: 83px 76px; animation: wave .7s 1; }
 .wiggle svg, .wiggle .asset-img { transform-origin: center bottom; animation: wiggle .7s 1; }
 .nibble svg, .nibble .asset-img { animation: walk .2s 3 alternate; }
+.asset-frame.is-happy-motion .asset-img,
+.asset-frame.is-happy-motion svg { transform-origin: center bottom; animation: walk .24s ease-out 2 alternate; }
 .venue-stage.reacting .venue-host { animation: walk .22s alternate 2; }
 .venue-stage.reacting-blanket .venue-host { filter: drop-shadow(0 4px 8px #9e6658); }
 .venue-stage.reacting-eat .venue-host .play-piece svg,

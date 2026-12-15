@@ -23,6 +23,14 @@ export function animalArt(kind, clothing, raincoat = false, hat) {
   ${raincoat ? '<path d="M31 46q7-28 29-28t29 28" fill="none" stroke="#6f5540" stroke-width="10"/><path d="M31 45q7-28 29-28t29 28" fill="none" stroke="'+(clothing ?? shirt)+'" stroke-width="7"/>' : ''}<g class="eyes" fill="#3b2c26"><ellipse cx="49" cy="48" rx="2.7" ry="3.7"/><ellipse cx="71" cy="48" rx="2.7" ry="3.7"/></g><path d="M56 55q4-3 8 0l-4 4Z" fill="#61443b"/><path d="M60 59q0 5-5 5m5-5q0 5 5 5" fill="none" stroke="#61443b" stroke-linecap="round"/>${kind === 'beaver' ? '<path d="M56 64h8v6h-8z" fill="#fff0db" stroke="#865d49"/>' : ''}<circle cx="61" cy="81" r="2.5" fill="#f1d68b"/>${hat ? '<path d="M33 30L44 12H73L87 30Z M29 30H91V36H29Z" fill="'+hat+'" stroke="#5b493d" stroke-width="3"/>' : ''}`)
 }
 
+export function animalOutfitSvg(kind, outfit) {
+  if (!outfit?.kind) return animalArt(kind)
+  if (outfit.kind === 'shirt') return animalArt(kind, palette.sage, false, undefined)
+  if (outfit.kind === 'raincoat') return animalArt(kind, palette.honey, true, undefined)
+  if (outfit.kind === 'hat') return animalArt(kind, undefined, false, palette.rose)
+  return animalArt(kind)
+}
+
 export function breadArt(kind, baked = false, filling, topping) {
   const body = {
     loaf:'<path d="M30 72V44C15 23 44 15 60 21C83 14 106 29 91 45V72Q90 80 80 80H40Q30 80 30 72Z"/><path d="M39 69V42Q31 29 51 31L61 33Q76 26 85 36L81 43V70Z" fill="#f6d995" stroke="none"/>',

@@ -8,7 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadManifestEntries, syncAndValidate } from './sync-assets.mjs'
+import { loadManifestEntries, syncAndValidate, DEPRECATED_FILES } from './sync-assets.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -65,10 +65,15 @@ const inputs = collectInputFiles(args)
 
 let placed = 0
 let replaced = 0
+const deprecated = []
 const unmatched = []
 
 for (const srcAbs of inputs) {
   const fileName = path.basename(srcAbs)
+  if (Object.hasOwn(DEPRECATED_FILES, fileName)) {
+    deprecated.push({ file: srcAbs, reason: DEPRECATED_FILES[fileName] })
+    continue
+  }
   const hit = lookup.get(fileName)
   if (!hit) {
     unmatched.push(srcAbs)
@@ -87,6 +92,10 @@ for (const srcAbs of inputs) {
   console.log(`${dryRun ? '[DRY]' : existed ? '[REPLACE]' : '[ADD]'} ${fileName} -> /${hit.targetRel} (${hit.entry.assetId})`)
 }
 
+if (deprecated.length) {
+  console.error(`\n[DEPRECATED] Ver.2.0 で制作対象外となった旧ファイル (${deprecated.length}件):`)
+  for (const d of deprecated) console.error(`  - ${d.file} (${d.reason})`)
+}
 if (unmatched.length) {
   console.error(`\n[UNMATCHED] ASSET_MANIFEST.csv に該当しないファイル (${unmatched.length}件):`)
   for (const f of unmatched) console.error(`  - ${f}`)
@@ -96,7 +105,7 @@ if (!dryRun) {
   console.log('')
   const report = syncAndValidate({ writeFiles: true })
   console.log(
-    `[Ingest Complete] 追加=${placed}, 差替=${replaced}, 未一致=${unmatched.length}, 登録済計=${report.inGamePresent}/${report.inGameTotal}, revision=${report.assetsRevision}`
+    `[Ingest Complete] 追加=${placed}, 差替=${replaced}, 対象外=${deprecated.length}, 未一致=${unmatched.length}, 新規制作済=${report.newProductionPresent}/${report.newProductionTotal}, 流用承認=${report.reuseApprovedCount}/${report.reuseCandidateTotal}, revision=${report.assetsRevision}`
   )
   if (report.errors.length) {
     console.error(`検証エラー (${report.errors.length}件):`)
@@ -108,4 +117,4 @@ if (!dryRun) {
     for (const w of report.warnings) console.warn(`  - [${w.code}] ${w.message}`)
   }
 }
-if (strict && unmatched.length > 0) process.exit(1)
+if (strict && (unmatched.length > 0 || deprecated.length > 0)) process.exit(1)

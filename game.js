@@ -1,4 +1,4 @@
-import { districts, venues, storyPages, household } from './town.js?build=802df13e420c'
+import { districts, venues, storyPages, household, OUTFIT_COLORS } from './town.js?build=802df13e420c'
 import { activities, domains, beginTrial, proceedTrial, tryTrial, recordTrial, availableAnswers, showReview, sortingPrompt } from './activities.js?build=802df13e420c'
 import { districtFor, townAvailable } from './town-state.js?build=802df13e420c'
 import { venueScene, newVenuePlay, renderTrial, taskMenu, storyPanel, townPalette, worldDisplay, playArt, reactionBubble } from './venue-view.js?build=802df13e420c'
@@ -7,7 +7,7 @@ import { animals, breads, furniture, palette, colorNames, places, recipes, shape
 import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from './world.js?build=802df13e420c'
 import { newOrder, giveBread, visibleOptions } from './challenge.js?build=802df13e420c'
 import { unlockAudio, music, effect, speak, stopVoice, playInstrument, audioReady, onVoiceState } from './audio.js?build=802df13e420c'
-import { icon, animalArt, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=802df13e420c'
+import { icon, animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=802df13e420c'
 import {
   renderAssetFrame,
   renderStimulusFrame,
@@ -19,6 +19,7 @@ import {
   renderFurnitureFrame,
   renderPartFrame,
   renderBreadFrame,
+  installAssetErrorFallback,
 } from './assets-registry.js?build=802df13e420c'
 
 const buildInformation = '<p class="build-information">Ver. 0.3.0-alpha.1 · ビルド 802df13e420c · <time datetime="2026-12-14T00:49:52.087Z">2026-12-14T00:49:52.087Z</time></p>'
@@ -88,6 +89,7 @@ const DEBOUNCED_ACTIONS = new Set([
   'useTown', 'useFood', 'useProp', 'storeItem', 'storeProp', 'eatMeal', 'place', 'cell'
 ])
 onVoiceState(active => app.classList.toggle('is-speaking', active))
+installAssetErrorFallback(app, () => render())
 
 function freeBuild() {
   return { recipe: null, cells: [null, null, null], support: 0, expected: [], options: ['round', 'long', 'square', 'post'] }
@@ -159,7 +161,7 @@ function go(next, options = {}) {
   venuePlay.layout = (world.town.props[next] ?? []).map(item => 'prop-' + item)
   if (next === 'clothes' && world.town.outfit) {
     venuePlay.choice = world.town.outfit.kind
-    venuePlay.tint = world.town.outfit.tint
+    venuePlay.tint = OUTFIT_COLORS[world.town.outfit.kind] ?? 'sage'
   }
   travel = null
   note = ''
@@ -224,7 +226,7 @@ function objectButton(item, action, cls, extraCls = '') {
 function header(title, subtitle) {
   const outfit = world.town.outfit
   const playerIcon = world.player && outfit && screen !== 'town'
-    ? `<div class="equipped-player" aria-hidden="true">${renderAnimalFrame(world.player, { outfit, fallbackSvg: animalArt(world.player, palette[outfit.tint], outfit.kind === 'raincoat', outfit.hat ? palette[outfit.hat] : undefined) })}</div>` : ''
+    ? `<div class="equipped-player" aria-hidden="true">${renderAnimalFrame(world.player, { outfit, fallbackSvg: animalOutfitSvg(world.player, outfit) })}</div>` : ''
   const emblemIcon = Object.hasOwn(venues, screen) ? `<span class="title-emblem" aria-hidden="true">${playArt(venues[screen].emblem)}</span>` : ''
   return `<header class="topbar">
     <div class="top-left">${screen === 'town' ? chip('finish', 'おしまい', 'stop', '', '', 'icon-only') : chip('town', 'まちへ', 'back', '', '', 'icon-only')}</div>
@@ -260,7 +262,7 @@ function townScene(active) {
     <div class="landmark-wrap bench">${button('bench', 'ベンチ', renderPropFrame('prop:bench', icon('bench'), 'center-bottom', '', ['ui:bench']), 'landmark', '', `aria-pressed="${bench}"`)}</div>
   ` : ''}
   <div class="front-flowers" aria-hidden="true">${flowers()}${flowers()}</div>
-  <div class="avatar ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined) })}</div></div>`
+  <div class="avatar ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div></div>`
 }
 function titleScene() {
   return `<main class="title-shell" tabindex="-1">
@@ -486,7 +488,7 @@ function endScene() {
   return `<main class="end-shell" tabindex="-1">${townScene(false)}
   <div class="title-tools">${chip('gate', 'おとな', 'adult', '', '', 'adult-chip')}${developerBuild ? chip('developer', '開発', 'order') : ''}</div>
   <section class="pick-card ending">
-    <div class="goodbye">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: true, fallbackSvg: animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined) })}</div>
+    <div class="goodbye">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: true, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div>
     <h1>また あそぼうね</h1>
     <p>${persistenceError ? 'おとなの ひとを よんでね' : expired ? 'じかんに なったよ。おうちは そのまま まっているよ' : 'おうちは そのまま まっているよ'}</p>
     ${expired

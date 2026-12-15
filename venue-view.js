@@ -1,8 +1,8 @@
 import { animals, breads, palette, colorNames } from './catalog.js?build=802df13e420c'
-import { animalArt, breadArt, furnitureArt, partArt, icon, reactionArt } from './art.js?build=802df13e420c'
+import { animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, icon, reactionArt } from './art.js?build=802df13e420c'
 import { itemArt } from './town-art.js?build=802df13e420c'
 import { activities, availableAnswers, sortingPrompt } from './activities.js?build=802df13e420c'
-import { districts, storyPages, townItems, venues } from './town.js?build=802df13e420c'
+import { districts, storyPages, townItems, venues, OUTFIT_COLORS } from './town.js?build=802df13e420c'
 import { townAvailable } from './town-state.js?build=802df13e420c'
 import {
   renderStimulusFrame,
@@ -49,7 +49,8 @@ export function playArt(key, chosenTint) {
   const [prefix, token] = key.includes(':') ? key.split(':') : ['', key]
   if (Object.hasOwn(animals, token)) return renderAnimalFrame(token, { fallbackSvg: animalArt(token) })
   if (Object.hasOwn(breads, token)) return renderBreadFrame(token, false, undefined, undefined, breadArt(token))
-  const effectiveTint = chosenTint || (Object.hasOwn(palette, prefix) ? prefix : '')
+  const fixedOutfitTint = Object.hasOwn(OUTFIT_COLORS, token) ? OUTFIT_COLORS[token] : ''
+  const effectiveTint = fixedOutfitTint || chosenTint || (Object.hasOwn(palette, prefix) ? prefix : '')
   const color = effectiveTint ? palette[effectiveTint] : ({
     apple:'#c77b67', leaf:'#83a16f', carrot:'#d89b57', go:'#7ba27b', halt:'#ad716c',
     flower:'#ce8791', emptyPlate:'#f3e3ba', wave:'#6e969e', water:'#83acb9'
@@ -451,11 +452,12 @@ export function venueScene(place, world, play, trial, heading, react) {
       `<div class="station-stops" role="group" aria-label="いきさき">${Object.entries(districts).map(([key, value], i) =>
         tool('ride', key, playArt(districtIcons[i] ?? 'train'), value.label, 'icon-only')).join('')}</div>`,
     clothes: () => {
-      const wearKind = outfit?.kind ?? (chosen || 'shirt')
-      return actionTile('shirt', 'ふく', wearKind === 'shirt' ? 'selected' : '', `aria-pressed="${wearKind === 'shirt'}"`, play.tint) +
-        actionTile('raincoat', 'レインコート', wearKind === 'raincoat' ? 'selected' : '', `aria-pressed="${wearKind === 'raincoat'}"`, play.tint) +
-        actionTile('hat', 'ぼうし', outfit?.hat ? 'selected' : '', `aria-pressed="${Boolean(outfit?.hat)}"`, play.tint) +
-        colorSwatches(['sage','honey','rose','blue'], play.tint, 'local', 'いろ ')
+      const wearKind = outfit?.kind ?? ''
+      const playerKind = world.player ?? 'rabbit'
+      return piece('local', 'none', renderAnimalFrame(playerKind, { outfit: null, fallbackSvg: animalArt(playerKind) }), 'そのまま', !wearKind ? 'selected' : '', `aria-pressed="${!wearKind}"`) +
+        actionTile('shirt', 'ふく', wearKind === 'shirt' ? 'selected' : '', `aria-pressed="${wearKind === 'shirt'}"`, 'sage') +
+        actionTile('raincoat', 'レインコート', wearKind === 'raincoat' ? 'selected' : '', `aria-pressed="${wearKind === 'raincoat'}"`, 'honey') +
+        actionTile('hat', 'ぼうし', wearKind === 'hat' ? 'selected' : '', `aria-pressed="${wearKind === 'hat'}"`, 'rose')
     },
     florist: () => {
       const fullBlooms = play.blooms.length >= 4
@@ -589,7 +591,7 @@ export function venueScene(place, world, play, trial, heading, react) {
     </div>
     ${centerStageHtml}
     ${place === 'clothes' || place === 'theater'
-      ? `<div class="venue-player">${react && place === 'clothes' ? reactionBubble('sparkle') : ''}${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: Boolean(react), fallbackSvg: animalArt(world.player ?? 'rabbit', outfit ? palette[outfit.tint] : undefined, outfit?.kind === 'raincoat', outfit?.hat ? palette[outfit.hat] : undefined) })}</div>`
+      ? `<div class="venue-player">${react && place === 'clothes' ? reactionBubble('sparkle') : ''}${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: Boolean(react), fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div>`
       : ''}
     ${worldDisplay(world, place, play)}
   </div>`

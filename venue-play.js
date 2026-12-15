@@ -1,5 +1,5 @@
 import { palette } from './catalog.js?build=802df13e420c'
-import { venues, townItems } from './town.js?build=802df13e420c'
+import { venues, townItems, OUTFIT_COLORS } from './town.js?build=802df13e420c'
 import { carryTown, showTownItem, deliverTown } from './town-state.js?build=802df13e420c'
 import { playInstrument } from './audio.js?build=802df13e420c'
 
@@ -101,15 +101,23 @@ export function freeAction(world, place, play, key, makeId) {
       if (key === 'go' || key === 'halt') play.moving = key === 'go'
       break
     case 'clothes':
-      if (key === 'hat') {
-        const outfit = world.town.outfit ?? {kind:'shirt', tint:play.tint}
-        world.town.outfit = outfit.hat ? {kind:outfit.kind, tint:outfit.tint} : {...outfit, hat:play.tint}
-        return outfit.hat ? 'ぼうしを とったよ' : 'ぼうしを かぶったよ'
+      if (key === 'none') {
+        world.town.outfit = null
+        play.choice = ''
+        return 'もとの すがたに もどったよ'
       }
-      if (Object.hasOwn(palette, key)) play.tint = key
-      if (key === 'shirt' || key === 'raincoat') play.choice = key
-      world.town.outfit = {kind: play.choice === 'raincoat' ? 'raincoat' : 'shirt', tint: play.tint, ...(world.town.outfit?.hat ? {hat: world.town.outfit.hat} : {})}
-      return 'きがえたよ'
+      if (key === 'shirt' || key === 'raincoat' || key === 'hat') {
+        if (world.town.outfit?.kind === key) {
+          world.town.outfit = null
+          play.choice = ''
+          return key === 'hat' ? 'ぼうしを とったよ' : 'もとの すがたに もどったよ'
+        }
+        play.choice = key
+        play.tint = OUTFIT_COLORS[key]
+        world.town.outfit = { kind: key, tint: OUTFIT_COLORS[key] }
+        return key === 'hat' ? 'ぼうしを かぶったよ' : 'きがえたよ'
+      }
+      break
     case 'florist':
       if (Object.hasOwn(palette, key)) play.tint = key
       if (key === 'flower' || key === 'leaf') {
@@ -179,8 +187,8 @@ export function useTownObject(world, place, play, item) {
         return deliverTown(world.town, place, item) ? 'おてがみを よんだよ' : 'あてさきの おみせへ もっていこう'
       }
       break
-    case 'shirt': case 'raincoat':
-      world.town.outfit = {kind: item.kind, tint: item.tint}
+    case 'shirt': case 'raincoat': case 'hat':
+      world.town.outfit = { kind: item.kind, tint: OUTFIT_COLORS[item.kind] }
       return 'きがえたよ'
     case 'bells': case 'drum': case 'chime':
       playInstrument(world.settings, item.kind)

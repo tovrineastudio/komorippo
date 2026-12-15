@@ -1,5 +1,5 @@
 import { palette,           } from './catalog.js?build=802df13e420c'
-import { districts, townItems, venues,               } from './town.js?build=802df13e420c'
+import { districts, townItems, venues, OUTFIT_COLORS } from './town.js?build=802df13e420c'
 import { activities,                 } from './activities.js?build=802df13e420c'
 
 
@@ -41,10 +41,29 @@ export function canUse(item         ,place       ) {
   return uses.includes(place) || uses.includes('all')
 }
 const modes              = ['basic','expanded','bounded','auto']
+export function normalizeOutfit(rawOutfit) {
+  if (!rawOutfit || typeof rawOutfit !== 'object') return null
+  // Deterministic migration rule (Ver.2.0):
+  // 1. Legacy simultaneous wear with hat (e.g. { kind:'shirt'|'raincoat', tint, hat }) or kind:'hat' -> hat (rose)
+  // 2. raincoat (any legacy tint) -> raincoat (honey)
+  // 3. shirt (any legacy tint) -> shirt (sage)
+  if (rawOutfit.kind === 'hat' || Object.hasOwn(palette, rawOutfit.hat)) {
+    return { kind: 'hat', tint: OUTFIT_COLORS.hat }
+  }
+  if (rawOutfit.kind === 'raincoat') {
+    return { kind: 'raincoat', tint: OUTFIT_COLORS.raincoat }
+  }
+  if (rawOutfit.kind === 'shirt') {
+    return { kind: 'shirt', tint: OUTFIT_COLORS.shirt }
+  }
+  return null
+}
+
 function readItem(raw    )                 {
   if (!raw || typeof raw.id !== 'string' || !/^[\w-]{1,80}$/.test(raw.id) ||
       !Object.hasOwn(townItems,raw.kind) || !Object.hasOwn(palette,raw.tint)) return null
-  return {id:raw.id,kind:raw.kind,tint:raw.tint,
+  const normalizedTint = Object.hasOwn(OUTFIT_COLORS, raw.kind) ? OUTFIT_COLORS[raw.kind] : raw.tint
+  return {id:raw.id,kind:raw.kind,tint:normalizedTint,
     ...(raw.kind === 'letter' && Object.hasOwn(venues,raw.recipient) ? {recipient:raw.recipient}:{}),
     ...(['flower','pot'].includes(raw.kind) && Array.isArray(raw.blooms) ? {blooms:raw.blooms
       .filter((b    ) => b && ['flower','leaf'].includes(b.kind) && Object.hasOwn(palette,b.tint))
@@ -62,7 +81,7 @@ export function decodeTown(raw    )           {
     ids.add(item.id)
     town.cargo.push(item)
   }
-  if (['shirt','raincoat'].includes(raw.outfit?.kind) && Object.hasOwn(palette,raw.outfit?.tint)) town.outfit = {kind:raw.outfit.kind,tint:raw.outfit.tint,...(Object.hasOwn(palette,raw.outfit.hat) ? {hat:raw.outfit.hat}:{})}
+  town.outfit = normalizeOutfit(raw.outfit)
   for (const place of locations) {
     const display = raw.display[place]
     if (Array.isArray(display)) town.display[place] = display.slice(0,4).map(readItem).filter((item                )                    => !!item && canUse(item.kind,place))
@@ -94,7 +113,7 @@ export function carryTown(town          ,item           ) {
   return true
 }
 export function townAvailable(town          ,place       ) {
-  const start = (basics[place] ?? []).map(kind => ({id:'basic-'+kind,kind,tint:'sage'        }))
+  const start = (basics[place] ?? []).map(kind => ({id:'basic-'+kind,kind,tint:OUTFIT_COLORS[kind] ?? 'sage'}))
   return [...start,...town.cargo.filter(item => canUse(item.kind,place))]
 }
 export function showTownItem(town          ,place       ,item           ) {

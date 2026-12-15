@@ -1,3 +1,5 @@
+export const OUTFIT_COLORS = { shirt: 'sage', raincoat: 'honey', hat: 'rose' }
+export const OUTFIT_KINDS = ['shirt', 'raincoat', 'hat']
 
 export const districts = {
   square:{label:'ひろば',places:['home','bakery','shop']},
@@ -13,7 +15,7 @@ export const venues = {
   farm:{name:'うさぎさんの のうえん',host:'rabbit',emblem:'carrot',free:'種を植え、水をやって収穫する'},
   diner:{name:'きつねさんの レストラン',host:'fox',emblem:'plate',free:'食材を調理し、皿に盛りつける'},
   station:{name:'いぬさんの えき',host:'dog',emblem:'train',free:'乗客を乗せて出発し、町の地区で降りる'},
-  clothes:{name:'ひつじさんの ようふくや',host:'sheep',emblem:'shirt',free:'服を選んで試着し、色を変える'},
+  clothes:{name:'ひつじさんの ようふくや',host:'sheep',emblem:'shirt',free:'ふく・レインコート・ぼうしを選んで試着する'},
   florist:{name:'はりねずみさんの はなや',host:'hedgehog',emblem:'flower',free:'花を合わせて花束や鉢を作る'},
   care:{name:'どうぶつの おせわ',host:'rabbit',emblem:'blanket',free:'飲み物、毛布、ブラシで動物と過ごす'},
   music:{name:'おんがくどう',host:'bear',emblem:'bells',free:'木琴、鈴、太鼓を鳴らす'},

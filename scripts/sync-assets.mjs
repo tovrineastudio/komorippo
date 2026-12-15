@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Official Asset Manifest Sync & Validator for Little Woodland
-// Single source of truth: ASSET_MANIFEST.csv (do not alter filenames or resolutions here).
+// Official Asset Manifest Sync & Validator for Little Woodland (Ver.2.0)
+// Single source of truth: ASSET_MANIFEST.csv (216 new official assets + 42 reuse candidates + 3 PWA).
 // Generates:
 //   - assets-manifest.js (static browser manifest imported by assets-registry.js)
 //   - sw-assets.js       (Service Worker asset revision & active URL list)
@@ -31,6 +31,41 @@ const OFFICIAL_DIRS = [
 ]
 
 const IGNORED_FILES = new Set(['.gitkeep', '.DS_Store', 'Thumbs.db', 'stimuli-approvals.json', 'README.md'])
+
+// Explicitly excluded under Ver.2.0 dress-up revision (12 old overlays + 9 deprecated item color variants + 6 unified/unused)
+export const DEPRECATED_FILES = {
+  // 12 deprecated common outfit overlays -> replaced by 9 full-body dressed player character WebPs
+  'outfit_shirt_sage.webp': 'Ver.2.0で廃止（全身画像 animal_{rabbit|cat|squirrel}_shirt_sage.webp を使用）',
+  'outfit_shirt_honey.webp': 'Ver.2.0で廃止（シャツはsage固定の全身画像方式へ変更）',
+  'outfit_shirt_rose.webp': 'Ver.2.0で廃止（シャツはsage固定の全身画像方式へ変更）',
+  'outfit_shirt_blue.webp': 'Ver.2.0で廃止（シャツはsage固定の全身画像方式へ変更）',
+  'outfit_raincoat_sage.webp': 'Ver.2.0で廃止（レインコートはhoney固定の全身画像方式へ変更）',
+  'outfit_raincoat_honey.webp': 'Ver.2.0で廃止（全身画像 animal_{rabbit|cat|squirrel}_raincoat_honey.webp を使用）',
+  'outfit_raincoat_rose.webp': 'Ver.2.0で廃止（レインコートはhoney固定の全身画像方式へ変更）',
+  'outfit_raincoat_blue.webp': 'Ver.2.0で廃止（レインコートはhoney固定の全身画像方式へ変更）',
+  'outfit_hat_sage.webp': 'Ver.2.0で廃止（帽子はrose固定の全身画像方式へ変更）',
+  'outfit_hat_honey.webp': 'Ver.2.0で廃止（帽子はrose固定の全身画像方式へ変更）',
+  'outfit_hat_rose.webp': 'Ver.2.0で廃止（全身画像 animal_{rabbit|cat|squirrel}_hat_rose.webp を使用）',
+  'outfit_hat_blue.webp': 'Ver.2.0で廃止（帽子はrose固定の全身画像方式へ変更）',
+  // 9 deprecated clothing item color variants
+  'item_shirt_honey.webp': 'Ver.2.0で制作対象外（item_shirt_sage.webp に統一）',
+  'item_shirt_rose.webp': 'Ver.2.0で制作対象外（item_shirt_sage.webp に統一）',
+  'item_shirt_blue.webp': 'Ver.2.0で制作対象外（item_shirt_sage.webp に統一）',
+  'item_raincoat_sage.webp': 'Ver.2.0で制作対象外（item_raincoat_honey.webp に統一）',
+  'item_raincoat_rose.webp': 'Ver.2.0で制作対象外（item_raincoat_honey.webp に統一）',
+  'item_raincoat_blue.webp': 'Ver.2.0で制作対象外（item_raincoat_honey.webp に統一）',
+  'item_hat_sage.webp': 'Ver.2.0で制作対象外（item_hat_rose.webp に統一）',
+  'item_hat_honey.webp': 'Ver.2.0で制作対象外（item_hat_rose.webp に統一）',
+  'item_hat_blue.webp': 'Ver.2.0で制作対象外（item_hat_rose.webp に統一）',
+  // 6 unified / unused legacy filenames
+  'item_shirt.webp': 'Ver.2.0で item_shirt_sage.webp に統合',
+  'item_raincoat.webp': 'Ver.2.0で item_raincoat_honey.webp に統合',
+  'item_hat.webp': 'Ver.2.0で item_hat_rose.webp に統合',
+  'item_flower.webp': 'Ver.2.0で item_flower_rose.webp と兼用',
+  'item_bowl.webp': '現行UI未使用のため制作対象外',
+  'ui_window.svg': '現行UI未使用のため制作対象外',
+  'ui_window.webp': '現行UI未使用のため制作対象外',
+}
 
 export function parseCsv(text) {
   const rows = []
@@ -83,6 +118,7 @@ export function loadManifestEntries() {
   const rows = parseCsv(raw)
   return rows.map(r => {
     const [wStr, hStr] = (r.resolution_px || '').split('x')
+    const sizeTargetKb = Number(r.size_target_kb) || 0
     return {
       no: Number(r.no),
       category: r.category,
@@ -98,12 +134,41 @@ export function loadManifestEntries() {
       format: r.format,
       transparency: r.transparency,
       anchor: r.anchor,
+      sizeTargetKb,
       variantsNotes: r.variants_notes,
       reusableRule: r.reusable_rule,
-      registryWired: r.registry_wired_909a891c106c,
+      registryWired: r.registry_wired_status || r.registry_wired_909a891c106c || 'wired',
       priorityScope: r.priority_scope,
     }
   })
+}
+
+function detectActualFormat(buf) {
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    return 'webp'
+  }
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return 'png'
+  }
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'jpeg'
+  }
+  if (buf.length >= 6 && (buf.toString('ascii', 0, 6) === 'GIF87a' || buf.toString('ascii', 0, 6) === 'GIF89a')) {
+    return 'gif'
+  }
+  const head = buf.subarray(0, Math.min(buf.length, 512)).toString('utf8')
+  if (/<svg\b/i.test(head)) return 'svg'
+  return 'unknown'
 }
 
 function inspectWebp(buf) {
@@ -152,7 +217,6 @@ function inspectPng(buf) {
   const colorType = buf[25]
   let hasAlpha = colorType === 4 || colorType === 6
   if (!hasAlpha) {
-    // Check for tRNS transparency chunk
     let offset = 8
     while (offset + 8 <= buf.length) {
       const len = buf.readUInt32BE(offset)
@@ -198,12 +262,28 @@ export function inspectImageFile(absPath) {
   const ext = path.extname(absPath).toLowerCase()
   const buf = fs.readFileSync(absPath)
   const hash = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8)
+  const actualFormat = detectActualFormat(buf)
+  const expectedByExt = ext === '.webp' ? 'webp' : ext === '.png' ? 'png' : ext === '.svg' ? 'svg' : 'unknown'
+
+  if (actualFormat !== 'unknown' && actualFormat !== expectedByExt) {
+    return {
+      valid: false,
+      formatMismatch: true,
+      actualFormat,
+      expectedFormat: expectedByExt,
+      error: `拡張子は ${ext} ですが実ファイル形式は ${actualFormat.toUpperCase()} です`,
+      ext,
+      bytes: buf.length,
+      hash,
+    }
+  }
+
   let info
   if (ext === '.webp') info = inspectWebp(buf)
   else if (ext === '.png') info = inspectPng(buf)
   else if (ext === '.svg') info = inspectSvg(buf)
   else info = { valid: false, error: `Unsupported extension: ${ext}` }
-  return { ...info, ext, bytes: buf.length, hash }
+  return { ...info, actualFormat, ext, bytes: buf.length, hash }
 }
 
 function allowedExtensionsFor(entry) {
@@ -274,11 +354,20 @@ function buildStateGroups(entries) {
     { name: 'オーブンの状態差分', severity: 'error', keys: ['prop:oven-idle', 'prop:oven-baked'] },
     { name: '劇場幕の状態差分', severity: 'error', keys: ['prop:curtain-open', 'prop:curtain-closed'] },
     { name: '農園畑の状態差分', severity: 'warn', keys: ['prop:farm-soil', 'prop:farm-sprout'] },
+    { name: '衣装単体アイテム3種', severity: 'warn', keys: ['item:shirt:sage', 'item:raincoat:honey', 'item:hat:rose'] },
+    { name: 'アイテム色差分 (flower)', severity: 'warn', keys: ['item:flower:rose', 'item:flower:blue', 'item:flower:honey'] },
     { name: '認知刺激: にんじん大きさ比較4段階', severity: 'error', keys: ['stim:sm:carrot', 'stim:md:carrot', 'stim:lg:carrot', 'stim:xl:carrot'] },
     { name: '認知刺激: はな大きさ比較3段階', severity: 'error', keys: ['stim:sm:flower', 'stim:md:flower', 'stim:lg:flower'] },
     { name: '認知刺激: 規則切替二価カード6枚', severity: 'error', keys: ['stim:rose:star', 'stim:blue:round', 'stim:rose:round', 'stim:blue:star', 'stim:rose:triangle', 'stim:sage:round'] },
     { name: '認知刺激: はな数量比較3色', severity: 'error', keys: ['stim:rose:flower', 'stim:honey:flower', 'stim:blue:flower'] },
   ]
+  for (const player of ['rabbit', 'cat', 'squirrel']) {
+    groups.push({
+      name: `着せ替え全身画像3種 (${player})`,
+      severity: 'warn',
+      keys: [`animal:${player}:shirt-sage`, `animal:${player}:raincoat-honey`, `animal:${player}:hat-rose`],
+    })
+  }
   for (const kind of ['loaf', 'bun', 'crescent', 'donut', 'baguette']) {
     groups.push({ name: `パン焼成差分 (${kind})`, severity: 'warn', keys: [`bread:${kind}:raw`, `bread:${kind}:baked`] })
   }
@@ -296,23 +385,6 @@ function buildStateGroups(entries) {
       keys: ['sage', 'honey', 'rose', 'blue'].map(c => `part:${shape}:${c}`),
     })
   }
-  for (const wear of ['shirt', 'raincoat', 'hat']) {
-    groups.push({
-      name: `着せ替え衣装4色差分 (${wear})`,
-      severity: 'warn',
-      keys: ['sage', 'honey', 'rose', 'blue'].map(c => `outfit:${wear}-${c}`),
-    })
-    groups.push({
-      name: `アイテム色差分 (${wear})`,
-      severity: 'warn',
-      keys: ['sage', 'honey', 'rose', 'blue'].map(c => `item:${wear}:${c}`),
-    })
-  }
-  groups.push({
-    name: 'アイテム色差分 (flower)',
-    severity: 'warn',
-    keys: ['rose', 'blue', 'honey'].map(c => `item:flower:${c}`),
-  })
   return groups.filter(g => g.keys.every(k => byKey.has(k)))
 }
 
@@ -326,7 +398,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
   const fileNameToEntry = new Map()
   const seenKeys = new Set()
 
-  // 1. Validate manifest ledger integrity (domain-scoped keys preserve world/stimulus isolation)
+  // 1. Validate manifest ledger integrity
   for (const entry of entries) {
     const key = domainKey(entry)
     if (seenKeys.has(key)) {
@@ -343,7 +415,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
     }
   }
 
-  // 2. Scan /assets/** for unknown or misplaced files and cross-directory duplicates
+  // 2. Scan /assets/** for deprecated, unknown, misplaced, or duplicate files
   const diskAssetFiles = scanAssetsTree()
   const seenDiskNames = new Map()
   for (const file of diskAssetFiles) {
@@ -357,20 +429,28 @@ export function syncAndValidate({ writeFiles = true } = {}) {
       seenDiskNames.set(file.fileName, file.relPath)
     }
     if (!expectedRelPaths.has(file.relPath)) {
-      const matchedByName = fileNameToEntry.get(file.fileName)
-      if (matchedByName) {
+      if (Object.hasOwn(DEPRECATED_FILES, file.fileName)) {
         errors.push({
-          code: 'WRONG_DIRECTORY',
+          code: 'DEPRECATED_ASSET_FILE',
           file: file.relPath,
-          expected: matchedByName.fullPath,
-          message: `格納先不一致: ${file.relPath} は ${matchedByName.fullPath} に配置してください`,
+          message: `制作対象外の旧素材ファイル: ${file.relPath} — ${DEPRECATED_FILES[file.fileName]}`,
         })
       } else {
-        errors.push({
-          code: 'UNKNOWN_ASSET_FILE',
-          file: file.relPath,
-          message: `ASSET_MANIFEST.csv に未登録のファイル: ${file.relPath}`,
-        })
+        const matchedByName = fileNameToEntry.get(file.fileName)
+        if (matchedByName) {
+          errors.push({
+            code: 'WRONG_DIRECTORY',
+            file: file.relPath,
+            expected: matchedByName.fullPath,
+            message: `格納先不一致: ${file.relPath} は ${matchedByName.fullPath} に配置してください`,
+          })
+        } else {
+          errors.push({
+            code: 'UNKNOWN_ASSET_FILE',
+            file: file.relPath,
+            message: `ASSET_MANIFEST.csv に未登録のファイル: ${file.relPath}`,
+          })
+        }
       }
     }
   }
@@ -390,7 +470,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
     }
     const stat = categoryStats[entry.category]
     stat.total++
-    if (entry.priorityScope === 'required' || entry.priorityScope === 'post_build_delta') stat.requiredTotal++
+    if (entry.priorityScope === 'required') stat.requiredTotal++
 
     const matches = resolveDiskCandidates(entry)
     if (matches.length > 1) {
@@ -407,10 +487,10 @@ export function syncAndValidate({ writeFiles = true } = {}) {
     const inspected = inspectImageFile(chosen.absPath)
     if (!inspected.valid) {
       errors.push({
-        code: 'INVALID_IMAGE_FILE',
+        code: inspected.formatMismatch ? 'FORMAT_MISMATCH' : 'INVALID_IMAGE_FILE',
         assetId: key,
         file: chosen.relPath,
-        message: `破損または不正形式 (${key}): ${chosen.relPath} — ${inspected.error}`,
+        message: `${inspected.formatMismatch ? '実ファイル形式不一致' : '破損または不正形式'} (${key}): ${chosen.relPath} — ${inspected.error}`,
       })
       continue
     }
@@ -468,11 +548,25 @@ export function syncAndValidate({ writeFiles = true } = {}) {
       })
     }
 
+    // File size target validation
+    const effectiveTargetKb =
+      entry.format === 'SVG(WebP可)' && inspected.kind === 'webp' ? 15 : entry.sizeTargetKb
+    if (effectiveTargetKb > 0 && inspected.bytes > effectiveTargetKb * 1024) {
+      const actualKb = (inspected.bytes / 1024).toFixed(1)
+      warnings.push({
+        code: 'FILE_SIZE_OVER_TARGET',
+        assetId: key,
+        file: chosen.relPath,
+        bytes: inspected.bytes,
+        targetKb: effectiveTargetKb,
+        message: `ファイル容量が目標値を超過しています (${key}): ${actualKb}KB > 目標 ${effectiveTargetKb}KB (${chosen.relPath})`,
+      })
+    }
+
     presentKeys.add(key)
     stat.present++
-    if (entry.priorityScope === 'required' || entry.priorityScope === 'post_build_delta') stat.requiredPresent++
+    if (entry.priorityScope === 'required') stat.requiredPresent++
 
-    // Register into browser manifest (skip root PWA icons from world/stimulus registries)
     if (entry.domain === 'pwa') continue
 
     const versionedSrc = `./${chosen.relPath}?v=${inspected.hash}`
@@ -487,6 +581,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
         source: 'dedicated',
         width: inspected.width || entry.expectedWidth,
         height: inspected.height || entry.expectedHeight,
+        bytes: inspected.bytes,
       }
     } else {
       registeredWorld[entry.assetId] = {
@@ -496,11 +591,13 @@ export function syncAndValidate({ writeFiles = true } = {}) {
         width: inspected.width || entry.expectedWidth,
         height: inspected.height || entry.expectedHeight,
         format: inspected.kind,
+        bytes: inspected.bytes,
       }
     }
   }
 
   // 4. Process explicitly approved cognitive stimulus reuses (ZERO automatic inheritance)
+  let reuseApprovedCount = 0
   if (fs.existsSync(APPROVALS_PATH)) {
     try {
       const approvalDoc = JSON.parse(fs.readFileSync(APPROVALS_PATH, 'utf8'))
@@ -524,7 +621,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
           })
           continue
         }
-        if (registeredStimulus[stimKey]) continue // Dedicated /assets/stimuli/ file takes precedence
+        if (registeredStimulus[stimKey]) continue
         if (rule?.verified !== true) {
           warnings.push({
             code: 'UNVERIFIED_STIMULUS_APPROVAL',
@@ -553,6 +650,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
         }
         presentKeys.add(`stim:${stimKey}`)
         categoryStats[stimEntry.category].present++
+        reuseApprovedCount++
         hashInputs.push(`stim-reuse:${stimKey}:${sourceWorld.src}`)
       }
     } catch (err) {
@@ -564,7 +662,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
     }
   }
 
-  // 5. State & variant completeness checks (only trigger when a group is partially populated)
+  // 5. State & variant completeness checks (trigger when a group is partially populated)
   for (const group of buildStateGroups(entries)) {
     const presentInGroup = group.keys.filter(k => presentKeys.has(k))
     const missingInGroup = group.keys.filter(k => !presentKeys.has(k))
@@ -599,6 +697,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
       format: e.format,
       transparency: e.transparency,
       anchor: e.anchor,
+      sizeTargetKb: e.sizeTargetKb || null,
       priorityScope: e.priorityScope,
     }
   }
@@ -606,7 +705,7 @@ export function syncAndValidate({ writeFiles = true } = {}) {
   const uniquePwaUrls = [...new Set(pwaAssetUrls)].sort()
 
   if (writeFiles) {
-    const manifestJs = `// AUTO-GENERATED by scripts/sync-assets.mjs from ASSET_MANIFEST.csv — do not edit manually.
+    const manifestJs = `// AUTO-GENERATED by scripts/sync-assets.mjs from ASSET_MANIFEST.csv (Ver.2.0) — do not edit manually.
 export const ASSETS_REVISION = ${JSON.stringify(assetsRevision)}
 
 export const ASSET_LEDGER = ${JSON.stringify(ledger, null, 2)}
@@ -626,12 +725,25 @@ self.LW_ASSET_URLS = ${JSON.stringify(uniquePwaUrls, null, 2)}
     fs.writeFileSync(OUT_SW_ASSETS_JS, swAssetsJs, 'utf8')
   }
 
+  const newProductionEntries = entries.filter(e => e.domain !== 'pwa' && e.priorityScope !== 'reuse_verifiable')
+  const newProductionPresent = newProductionEntries.filter(e => presentKeys.has(domainKey(e))).length
+  const reuseCandidateEntries = entries.filter(e => e.priorityScope === 'reuse_verifiable')
+  const reuseDedicatedPresent = reuseCandidateEntries.filter(
+    e => registeredStimulus[e.assetId]?.source === 'dedicated'
+  ).length
+
   const inGameEntries = entries.filter(e => e.domain !== 'pwa')
   const inGamePresent = inGameEntries.filter(e => presentKeys.has(domainKey(e))).length
 
   return {
     assetsRevision,
     totalLedgerRows: entries.length,
+    newProductionTotal: newProductionEntries.length,
+    newProductionPresent,
+    newProductionMissing: newProductionEntries.length - newProductionPresent,
+    reuseCandidateTotal: reuseCandidateEntries.length,
+    reuseApprovedCount,
+    reuseDedicatedPresent,
     inGameTotal: inGameEntries.length,
     inGamePresent,
     inGameMissing: inGameEntries.length - inGamePresent,
@@ -655,9 +767,15 @@ if (isMain) {
   if (jsonOut) {
     console.log(JSON.stringify(report, null, 2))
   } else {
-    console.log(`[Little Woodland Asset Sync] revision=${report.assetsRevision}`)
+    console.log(`[Little Woodland Asset Sync Ver.2.0] revision=${report.assetsRevision}`)
     console.log(
-      `  登録済みゲーム内素材: ${report.inGamePresent} / ${report.inGameTotal} (世界/UI: ${report.registeredWorldCount}, 認知課題刺激: ${report.registeredStimulusCount}, 未制作フォールバック: ${report.inGameMissing})`
+      `  新規制作対象: ${report.newProductionPresent} / ${report.newProductionTotal} (未制作フォールバック: ${report.newProductionMissing})`
+    )
+    console.log(
+      `  認知課題流用候補: ${report.reuseApprovedCount + report.reuseDedicatedPresent} / ${report.reuseCandidateTotal} (承認流用: ${report.reuseApprovedCount}, 専用投入: ${report.reuseDedicatedPresent})`
+    )
+    console.log(
+      `  登録済み計: 世界/UI=${report.registeredWorldCount}, 認知課題刺激=${report.registeredStimulusCount}`
     )
     if (report.errors.length) {
       console.error(`  検証エラー (${report.errors.length}件):`)

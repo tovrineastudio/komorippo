@@ -1,8 +1,9 @@
-// Asset Registry & Abstraction Layer for Ver.0.3 alpha
+// Asset Registry & Abstraction Layer for Little Woodland Ver.0.3 alpha (Rev. 2.0)
 // Single source of truth: ASSET_MANIFEST.csv -> scripts/sync-assets.mjs -> assets-manifest.js
-// Separates world/free-play/UI art (EXTERNAL_ASSETS) from controlled cognitive task stimuli
-// (EXTERNAL_STIMULUS_ASSETS) so replacing decorative artwork can NEVER alter cognitive task
-// conditions or touch hitboxes.
+// - World / free-play / UI art (EXTERNAL_ASSETS) is strictly separated from cognitive task
+//   stimuli (EXTERNAL_STIMULUS_ASSETS) so decorative art can NEVER alter cognitive task conditions.
+// - Dress-up uses full-body dressed character images (3 player animals × 3 fixed-color outfits = 9)
+//   rather than common outfit overlays. Care-venue blanket overlay remains independent.
 
 import {
   ASSETS_REVISION,
@@ -13,6 +14,37 @@ import {
 } from './assets-manifest.js?build=802df13e420c'
 
 export { ASSETS_REVISION, ASSET_LEDGER, PWA_ASSET_URLS }
+
+export const PLAYER_ANIMALS = ['rabbit', 'cat', 'squirrel']
+
+export const OUTFIT_COLORS = {
+  shirt: 'sage',
+  raincoat: 'honey',
+  hat: 'rose',
+}
+
+export const FIXED_OUTFIT_ITEM_KEYS = {
+  shirt: 'item:shirt:sage',
+  raincoat: 'item:raincoat:honey',
+  hat: 'item:hat:rose',
+}
+
+// Legacy item keys safely mapped to Ver.2.0 unified fixed-color item assets
+export const LEGACY_WORLD_KEY_ALIASES = {
+  'item:shirt': 'item:shirt:sage',
+  'item:shirt:honey': 'item:shirt:sage',
+  'item:shirt:rose': 'item:shirt:sage',
+  'item:shirt:blue': 'item:shirt:sage',
+  'item:raincoat': 'item:raincoat:honey',
+  'item:raincoat:sage': 'item:raincoat:honey',
+  'item:raincoat:rose': 'item:raincoat:honey',
+  'item:raincoat:blue': 'item:raincoat:honey',
+  'item:hat': 'item:hat:rose',
+  'item:hat:sage': 'item:hat:rose',
+  'item:hat:honey': 'item:hat:rose',
+  'item:hat:blue': 'item:hat:rose',
+  'item:flower': 'item:flower:rose',
+}
 
 export const ASSET_ANCHORS = {
   'center-bottom': { x: 0.5, y: 0.9, objectPosition: 'center bottom' },
@@ -38,22 +70,50 @@ export const STIMULUS_CONSTRAINTS = {
 }
 
 // World / free-play / UI external artwork registry (auto-populated at build/sync time)
-// Entry shape: { src: './assets/...webp?v=...', anchor?: keyof ASSET_ANCHORS }
 export const EXTERNAL_ASSETS = { ...REGISTERED_WORLD_ASSETS }
 
 // Cognitive task stimulus registry — STRICTLY isolated from decorative world artwork
-// Entry shape: { src: './assets/stimuli/...webp?v=...', anchor?: keyof ASSET_ANCHORS, verified: true }
 export const EXTERNAL_STIMULUS_ASSETS = { ...REGISTERED_STIMULUS_ASSETS }
 
-const DEFAULT_ITEM_TINT_FALLBACK = {
-  shirt: 'item:shirt:sage',
-  raincoat: 'item:raincoat:blue',
-  hat: 'item:hat:honey',
-  flower: 'item:flower:rose',
+// Runtime broken-URL tracker so failed image loads automatically fall back to SVG/CSS
+const FAILED_ASSET_URLS = new Set()
+let fallbackListenerInstalled = false
+
+export function markAssetFailed(src) {
+  if (!src || FAILED_ASSET_URLS.has(src)) return false
+  FAILED_ASSET_URLS.add(src)
+  return true
+}
+
+export function clearFailedAssets() {
+  FAILED_ASSET_URLS.clear()
+}
+
+export function installAssetErrorFallback(rootEl, onFallback) {
+  if (!rootEl || fallbackListenerInstalled) return
+  fallbackListenerInstalled = true
+  rootEl.addEventListener(
+    'error',
+    event => {
+      const target = event.target
+      if (!target || target.tagName !== 'IMG') return
+      if (!target.classList.contains('asset-img') && !target.classList.contains('stage-bg-img')) return
+      const src = target.getAttribute('src')
+      if (markAssetFailed(src) && typeof onFallback === 'function') {
+        onFallback(src)
+      }
+    },
+    true
+  )
+}
+
+function normalizeWorldKey(key) {
+  return LEGACY_WORLD_KEY_ALIASES[key] ?? key
 }
 
 export function registerExternalAsset(key, spec) {
-  if (key && spec?.src) EXTERNAL_ASSETS[key] = spec
+  const normalized = normalizeWorldKey(key)
+  if (normalized && spec?.src) EXTERNAL_ASSETS[normalized] = spec
 }
 
 // Cognitive stimuli require explicit verified: true (no silent unverified registration)
@@ -64,17 +124,24 @@ export function registerStimulusAsset(key, spec) {
   return true
 }
 
+function isUsableEntry(entry) {
+  return Boolean(entry?.src && !FAILED_ASSET_URLS.has(entry.src))
+}
+
 export function hasExternalAsset(key) {
-  return Boolean(key && EXTERNAL_ASSETS[key]?.src)
+  const normalized = normalizeWorldKey(key)
+  return Boolean(normalized && isUsableEntry(EXTERNAL_ASSETS[normalized]))
 }
 
 export function hasStimulusAsset(key) {
-  return Boolean(key && EXTERNAL_STIMULUS_ASSETS[key]?.src && EXTERNAL_STIMULUS_ASSETS[key]?.verified === true)
+  return Boolean(key && isUsableEntry(EXTERNAL_STIMULUS_ASSETS[key]) && EXTERNAL_STIMULUS_ASSETS[key]?.verified === true)
 }
 
 function resolveWorldEntry(primaryKey, fallbackKeys = []) {
-  for (const key of [primaryKey, ...fallbackKeys]) {
-    if (key && EXTERNAL_ASSETS[key]?.src) return { key, entry: EXTERNAL_ASSETS[key] }
+  for (const rawKey of [primaryKey, ...fallbackKeys]) {
+    if (!rawKey) continue
+    const key = normalizeWorldKey(rawKey)
+    if (isUsableEntry(EXTERNAL_ASSETS[key])) return { key, entry: EXTERNAL_ASSETS[key] }
   }
   return null
 }
@@ -87,18 +154,19 @@ function buildImgTag(entry, anchor = 'center', extraClass = '') {
 }
 
 export function renderAssetFrame(key, fallbackSvg, anchor = 'center', extraClass = '', fallbackKeys = []) {
-  const found = resolveWorldEntry(key, fallbackKeys)
+  const normalizedKey = normalizeWorldKey(key)
+  const found = resolveWorldEntry(normalizedKey, fallbackKeys)
   const resolvedAnchor = found?.entry.anchor ?? anchor
   const media = found ? buildImgTag(found.entry, resolvedAnchor) : fallbackSvg
   const resolvedAttr = found ? ` data-asset-resolved="${found.key}"` : ''
   const cls = extraClass ? `asset-frame ${extraClass}` : 'asset-frame'
-  return `<span class="${cls}" data-asset-domain="world" data-asset-key="${key}"${resolvedAttr} data-anchor="${resolvedAnchor}">${media}</span>`
+  return `<span class="${cls}" data-asset-domain="world" data-asset-key="${normalizedKey}"${resolvedAttr} data-anchor="${resolvedAnchor}">${media}</span>`
 }
 
 // Cognitive stimuli NEVER inherit uncontrolled decorative EXTERNAL_ASSETS
 export function renderStimulusFrame(key, fallbackSvg, anchor = 'center', taskKind = '') {
   const external = EXTERNAL_STIMULUS_ASSETS[key]
-  const usable = external?.src && external.verified === true ? external : null
+  const usable = isUsableEntry(external) && external.verified === true ? external : null
   const resolvedAnchor = usable?.anchor ?? anchor
   const media = usable ? buildImgTag(usable, resolvedAnchor) : fallbackSvg
   const resolvedAttr = usable ? ` data-asset-resolved="stim:${key}"` : ''
@@ -126,13 +194,37 @@ export function renderPropFrame(key, fallbackHtml, anchor = 'center', extraClass
   return `<span class="${cls}" data-asset-domain="world" data-asset-key="${key}"${resolvedAttr} data-anchor="${resolvedAnchor}">${media}</span>`
 }
 
-// D. Animal renderer supporting happy expression variants & 9-layer aligned outfit/blanket overlays
+// D. Animal renderer (Ver.2.0):
+// - Undressed animals: idle + happy expression variants (+ care venue blanket overlay kept separate)
+// - Dressed player animals (rabbit/cat/squirrel × shirt-sage / raincoat-honey / hat-rose):
+//   switches to full-body dressed image; during happy reactions keeps the dressed image intact
+//   with motion/bubble feedback (outfit NEVER disappears on happy or partial fallback).
 export function hasAnimalBlanketOverlay() {
   return hasExternalAsset('outfit:blanket-overlay')
 }
 
+export function dressedAnimalAssetKey(kind, outfit) {
+  if (!outfit?.kind || !PLAYER_ANIMALS.includes(kind)) return ''
+  const fixedTint = OUTFIT_COLORS[outfit.kind]
+  if (!fixedTint) return ''
+  return `animal:${kind}:${outfit.kind}-${fixedTint}`
+}
+
 export function renderAnimalFrame(kind, options = {}) {
   const { outfit = null, happy = false, blanket = false, fallbackSvg = '', extraClass = '' } = options
+  const dressedKey = dressedAnimalAssetKey(kind, outfit)
+
+  if (dressedKey) {
+    const found = resolveWorldEntry(dressedKey)
+    const happyCls = happy ? 'is-happy-motion' : ''
+    const cls = ['asset-frame', 'animal-dressed', happyCls, extraClass].filter(Boolean).join(' ')
+    if (!found) {
+      // Never fall back to undressed animal_<kind>.webp when wearing clothes
+      return `<span class="${cls}" data-asset-domain="world" data-asset-key="${dressedKey}" data-anchor="center-bottom">${fallbackSvg}</span>`
+    }
+    return `<span class="${cls}" data-asset-domain="world" data-asset-key="${dressedKey}" data-asset-resolved="${found.key}" data-anchor="center-bottom">${buildImgTag(found.entry, 'center-bottom')}</span>`
+  }
+
   const primaryKey = happy ? `animal:${kind}-happy` : `animal:${kind}`
   const found = resolveWorldEntry(primaryKey, happy ? [`animal:${kind}`] : [])
   if (!found) {
@@ -140,23 +232,20 @@ export function renderAnimalFrame(kind, options = {}) {
     return `<span class="${cls}" data-asset-domain="world" data-asset-key="${primaryKey}" data-anchor="center-bottom">${fallbackSvg}</span>`
   }
 
-  const layers = [buildImgTag(found.entry, 'center-bottom', 'asset-layer asset-layer-base')]
-  if (outfit?.tint) {
-    const wearKey = outfit.kind === 'raincoat' ? `outfit:raincoat-${outfit.tint}` : `outfit:shirt-${outfit.tint}`
-    const wear = EXTERNAL_ASSETS[wearKey]
-    if (wear?.src) layers.push(buildImgTag(wear, 'center-bottom', 'asset-layer asset-layer-outfit'))
-  }
-  if (outfit?.hat) {
-    const hat = EXTERNAL_ASSETS[`outfit:hat-${outfit.hat}`]
-    if (hat?.src) layers.push(buildImgTag(hat, 'center-bottom', 'asset-layer asset-layer-hat'))
-  }
   if (blanket) {
-    const blanketAsset = EXTERNAL_ASSETS['outfit:blanket-overlay']
-    if (blanketAsset?.src) layers.push(buildImgTag(blanketAsset, 'center-bottom', 'asset-layer asset-layer-blanket'))
+    const blanketFound = resolveWorldEntry('outfit:blanket-overlay')
+    if (blanketFound) {
+      const layers = [
+        buildImgTag(found.entry, 'center-bottom', 'asset-layer asset-layer-base'),
+        buildImgTag(blanketFound.entry, 'center-bottom', 'asset-layer asset-layer-blanket'),
+      ]
+      const cls = ['asset-frame', 'animal-composite', extraClass].filter(Boolean).join(' ')
+      return `<span class="${cls}" data-asset-domain="world" data-asset-key="${primaryKey}" data-asset-resolved="${found.key}" data-anchor="center-bottom">${layers.join('')}</span>`
+    }
   }
 
-  const cls = ['asset-frame', 'animal-composite', extraClass].filter(Boolean).join(' ')
-  return `<span class="${cls}" data-asset-domain="world" data-asset-key="${primaryKey}" data-asset-resolved="${found.key}" data-anchor="center-bottom">${layers.join('')}</span>`
+  const cls = ['asset-frame', extraClass].filter(Boolean).join(' ')
+  return `<span class="${cls}" data-asset-domain="world" data-asset-key="${primaryKey}" data-asset-resolved="${found.key}" data-anchor="center-bottom">${buildImgTag(found.entry, 'center-bottom')}</span>`
 }
 
 // E. Furniture (4-color variants + free sculpture composite) & workshop parts
@@ -167,11 +256,11 @@ export function renderPartFrame(shape, tint = 'honey', fallbackSvg = '', extraCl
 
 export function renderFurnitureFrame(kind, tint = 'sage', parts = null, fallbackSvg = '', partFallbackFn = null, extraClass = '') {
   if (kind === 'sculpture') {
-    const base = EXTERNAL_ASSETS['furniture:sculpture']
-    if (!base?.src) {
+    const baseFound = resolveWorldEntry('furniture:sculpture')
+    if (!baseFound) {
       return renderAssetFrame('furniture:sculpture', fallbackSvg, 'furniture', extraClass)
     }
-    const baseImg = buildImgTag(base, 'furniture', 'asset-layer asset-layer-base')
+    const baseImg = buildImgTag(baseFound.entry, 'furniture', 'asset-layer asset-layer-base')
     const partLayers = Array.isArray(parts)
       ? parts
           .map((shape, idx) => {
@@ -202,25 +291,31 @@ export function renderBreadFrame(kind, baked = false, filling = undefined, toppi
 
   const layers = [buildImgTag(found.entry, 'food', 'asset-layer asset-layer-base')]
   if (filling === 'apple' || filling === 'carrot') {
-    const fillAsset = EXTERNAL_ASSETS[`bread:filling-${filling}`]
-    if (fillAsset?.src) layers.push(buildImgTag(fillAsset, 'food', 'asset-layer asset-layer-filling'))
+    const fillFound = resolveWorldEntry(`bread:filling-${filling}`)
+    if (fillFound) layers.push(buildImgTag(fillFound.entry, 'food', 'asset-layer asset-layer-filling'))
   }
   if (topping === 'seeds' || topping === 'berries') {
-    const topAsset = EXTERNAL_ASSETS[`bread:topping-${topping}`]
-    if (topAsset?.src) layers.push(buildImgTag(topAsset, 'food', 'asset-layer asset-layer-topping'))
+    const topFound = resolveWorldEntry(`bread:topping-${topping}`)
+    if (topFound) layers.push(buildImgTag(topFound.entry, 'food', 'asset-layer asset-layer-topping'))
   }
 
   const cls = ['asset-frame', 'bread-composite', extraClass].filter(Boolean).join(' ')
   return `<span class="${cls}" data-asset-domain="world" data-asset-key="${stateKey}" data-asset-resolved="${found.key}" data-anchor="food">${layers.join('')}</span>`
 }
 
-// G. World items with normalized color-variant lookup & minimal-set fallback
+// G. World items with Ver.2.0 unified fixed-color clothing mapping & flower color lookup
 export function renderItemFrame(token, tint = '', fallbackSvg = '', extraClass = '') {
+  if (Object.hasOwn(FIXED_OUTFIT_ITEM_KEYS, token)) {
+    return renderAssetFrame(FIXED_OUTFIT_ITEM_KEYS[token], fallbackSvg, 'item', extraClass)
+  }
+  if (token === 'flower') {
+    const key = tint ? `item:flower:${tint}` : 'item:flower:rose'
+    return renderAssetFrame(key, fallbackSvg, 'item', extraClass, ['item:flower:rose'])
+  }
   if (tint) {
     return renderAssetFrame(`item:${token}:${tint}`, fallbackSvg, 'item', extraClass, [`item:${token}`])
   }
-  const fallbackKeys = DEFAULT_ITEM_TINT_FALLBACK[token] ? [DEFAULT_ITEM_TINT_FALLBACK[token]] : []
-  return renderAssetFrame(`item:${token}`, fallbackSvg, 'item', extraClass, fallbackKeys)
+  return renderAssetFrame(`item:${token}`, fallbackSvg, 'item', extraClass)
 }
 
 // H. UI Icons & Reaction Bubbles (SVG or WebP)
