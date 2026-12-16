@@ -1,7 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="105" fill="#425f4b"/><circle cx="256" cy="256" r="172" fill="#f1dfb4"/>
-<path d="M159 253l96-87 100 87v91H159z" fill="#d8ab79" stroke="#80593d" stroke-width="8"/>
-<path d="m137 250 118-116 122 116-20 23-102-91-99 91z" fill="#bc795e" stroke="#80593d" stroke-width="8" stroke-linejoin="round"/>
-<path d="M225 345v-56a31 31 0 0 1 62 0v56" fill="#926249"/><circle cx="274" cy="312" r="5" fill="#fae4aa"/>
-<path d="M145 355h220" stroke="#678162" stroke-width="14" stroke-linecap="round"/>
+  <defs>
+    <radialGradient id="medallion" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#f8eccb"/>
+      <stop offset="100%" stop-color="#ecd8a6"/>
+    </radialGradient>
+    <linearGradient id="roof" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e37c4d"/>
+      <stop offset="100%" stop-color="#c96034"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cf8d52"/>
+      <stop offset="100%" stop-color="#b4713a"/>
+    </linearGradient>
+    <radialGradient id="bunny" cx="50%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#fae5ca"/>
+      <stop offset="100%" stop-color="#ebd0af"/>
+    </radialGradient>
+    <clipPath id="badgeClip">
+      <circle cx="256" cy="256" r="186"/>
+    </clipPath>
+  </defs>
+  <!-- Full-bleed rounded forest green base -->
+  <rect width="512" height="512" rx="108" fill="#2d4736"/>
+  <!-- Warm cream medallion -->
+  <circle cx="256" cy="256" r="188" fill="url(#medallion)"/>
+  <!-- Little woodland sprout leaves -->
+  <path d="M255 152c-28-2-47-22-45-44 22-3 44 13 45 44z" fill="#92b082" stroke="#6f8d60" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M257 152c28-2 47-22 45-44-22-3-44 13-45 44z" fill="#a2be92" stroke="#6f8d60" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Cozy wooden cottage clipped inside medallion -->
+  <g clip-path="url(#badgeClip)">
+    <path d="M142 268L256 168l114 100v126H142z" fill="url(#wall)"/>
+    <path d="M126 274L256 160l130 114" fill="none" stroke="url(#roof)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Cute clay-doll rabbit -->
+    <ellipse cx="256" cy="404" rx="68" ry="52" fill="#efd4b3"/>
+    <!-- Ears -->
+    <g transform="rotate(-11 215 232)">
+      <rect x="184" y="176" width="60" height="122" rx="30" fill="url(#bunny)" stroke="#dcbe99" stroke-width="3"/>
+      <rect x="198" y="194" width="32" height="86" rx="16" fill="#f1a79d"/>
+    </g>
+    <g transform="rotate(11 297 232)">
+      <rect x="268" y="176" width="60" height="122" rx="30" fill="url(#bunny)" stroke="#dcbe99" stroke-width="3"/>
+      <rect x="282" y="194" width="32" height="86" rx="16" fill="#f1a79d"/>
+    </g>
+    <!-- Head -->
+    <ellipse cx="256" cy="318" rx="84" ry="66" fill="url(#bunny)" stroke="#dcbe99" stroke-width="3"/>
+    <!-- Rosy cheeks -->
+    <ellipse cx="202" cy="336" rx="17" ry="13" fill="#f2a89d" opacity="0.82"/>
+    <ellipse cx="310" cy="336" rx="17" ry="13" fill="#f2a89d" opacity="0.82"/>
+    <!-- Eyes -->
+    <ellipse cx="226" cy="316" rx="7.5" ry="9" fill="#5e3f2d"/>
+    <circle cx="223.5" cy="312.5" r="2.6" fill="#fffaf0"/>
+    <ellipse cx="286" cy="316" rx="7.5" ry="9" fill="#5e3f2d"/>
+    <circle cx="283.5" cy="312.5" r="2.6" fill="#fffaf0"/>
+    <!-- Nose & gentle smile -->
+    <ellipse cx="256" cy="324" rx="8.5" ry="6" fill="#a86853"/>
+    <path d="M242 332c3 7 11 7 14 0 3 7 11 7 14 0" fill="none" stroke="#6c4935" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

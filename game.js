@@ -42,6 +42,7 @@ let panel = null
 let gateAnswer = 0
 let gateQuestion = ''
 let gateNote = ''
+let gateTarget = 'parent'
 let note = ''
 let notice = ''
 let order = null
@@ -190,16 +191,26 @@ function react(target) {
   reaction = target
   reactionUntil = Date.now() + 1150
 }
-function openGate() {
+function openGate(target = 'parent') {
   const a = 4 + Math.floor(Math.random() * 5)
   const b = 3 + Math.floor(Math.random() * 5)
   gateAnswer = a + b
   gateQuestion = `${a} + ${b} = ?`
   gateNote = ''
+  gateTarget = target === 'renew' ? 'renew' : 'parent'
   panel = 'gate'
   stopVoice()
   render()
   app.querySelector('#answer')?.focus()
+}
+function renewToTitle() {
+  world.session = null
+  notice = ''
+  armed = false
+  panel = null
+  gateTarget = 'parent'
+  save()
+  return go('title')
 }
 function button(action, label, art, cls = '', value = '', extra = '') {
   return `<button type="button" class="${cls}" data-act="${action}" data-value="${value}" aria-label="${label}" ${extra}>${art}<span class="caption">${label}</span></button>`
@@ -492,7 +503,7 @@ function endScene() {
     <h1>また あそぼうね</h1>
     <p>${persistenceError ? 'おとなの ひとを よんでね' : expired ? 'じかんに なったよ。おうちは そのまま まっているよ' : 'おうちは そのまま まっているよ'}</p>
     ${expired
-      ? `<p class="ending-note">もういちど あそぶときは おとなの ひとと ひらいてね</p>${chip('gate', 'おとなの ひとと タイトルへ', 'adult', '', '', 'end-action')}`
+      ? `<p class="ending-note">もういちど あそぶときは おとなの ひとと ひらいてね</p>${chip('gate', 'おとなの ひとと タイトルへ', 'adult', 'renew', '', 'end-action')}`
       : chip('title', 'タイトルへ', 'play', '', '', 'primary-chip icon-only end-action')}
     <small class="ending-brand">こもりっぽ · Tovrinea Studio</small>
   </section></main>`
@@ -505,7 +516,7 @@ function selectField(label, key, values) {
 function overlay() {
   if (panel === 'gate') return `<div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="gate-title"><h2 id="gate-title">保護者の方へ</h2>
     <form id="gate-form"><label for="answer">計算の答えを入力してください</label><p class="equation">${gateQuestion}</p>
-    <input id="answer" type="text" inputmode="numeric" autocomplete="off" maxlength="2" required><button type="submit" class="plain">開く</button>
+    <input id="answer" type="text" inputmode="numeric" autocomplete="off" maxlength="2" required><button type="submit" class="plain">${gateTarget === 'renew' ? 'タイトルへ戻る' : '開く'}</button>
     <p role="status">${gateNote}</p></form>${chip('closePanel', 'もどる', 'back')}</section></div>`
   if (panel === 'developer' && developerBuild) return developerOverlay()
   if (panel === 'restore') return restoreOverlay()
@@ -606,11 +617,12 @@ function act(action, value) {
     case 'town': return go('town')
     case 'finish': return finish(false)
     case 'parentFinish': return finish(true)
-    case 'gate': return openGate()
+    case 'gate': return openGate(value || 'parent')
     case 'closePanel':
       importGeneration++
       importWorld = null
       panel = null
+      gateTarget = 'parent'
       render()
       app.querySelector('[data-act="gate"]')?.focus()
       return
@@ -636,12 +648,7 @@ function act(action, value) {
       panel = null
       return go('title')
     case 'renew':
-      world.session = null
-      notice = ''
-      armed = false
-      panel = null
-      save()
-      return go('title')
+      return renewToTitle()
     case 'visit': {
       if (travel || !(Object.hasOwn(places, value) || Object.hasOwn(venues, value))) return
       const place = value
@@ -913,6 +920,10 @@ app.addEventListener('submit', event => {
   if (panel !== 'gate' || event.target.id !== 'gate-form') return
   event.preventDefault()
   if (Number(app.querySelector('#answer')?.value) === gateAnswer) {
+    if (gateTarget === 'renew') {
+      renewToTitle()
+      return
+    }
     panel = 'parent'
     render()
     app.querySelector('.parent-header button')?.focus()
@@ -971,6 +982,7 @@ app.addEventListener('keydown', event => {
   if (!panel) return
   if (event.key === 'Escape') {
     panel = null
+    gateTarget = 'parent'
     render()
     app.querySelector('[data-act="gate"]')?.focus()
   }

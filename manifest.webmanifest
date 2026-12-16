@@ -1,1 +1,38 @@
-{"id":"./","name":"こもりっぽ ～ちいさなどうぶつの街～","short_name":"こもりっぽ","description":"暮らすことそのものが、学びになる。子どもには夢中になれる遊びを。保護者には安心して渡せる時間を。","lang":"ja","start_url":"./","scope":"./","display":"standalone","theme_color":"#34483b","background_color":"#34483b","icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
+{
+  "id": "./",
+  "name": "こもりっぽ ～ちいさなどうぶつの街～",
+  "short_name": "こもりっぽ",
+  "description": "暮らすことそのものが、学びになる。子どもには夢中になれる遊びを。保護者には安心して渡せる時間を。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#34483b",
+  "background_color": "#34483b",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -3,14 +3,25 @@ importScripts('./sw-assets.js')
 const PREFIX = 'little-woodland-'
 const BUILD = '802df13e420c'
 const ASSETS_REVISION = self.LW_ASSETS_REVISION || '00000000'
-const CACHE = PREFIX + BUILD + '-' + ASSETS_REVISION
+const CACHE = PREFIX + BUILD + '-' + ASSETS_REVISION + '-p1'
 const scope = self.registration.scope
 const shell = new URL('./index.html?build=' + BUILD,scope).href
 const assets = new Set([
   './style.css','./catalog.js','./town.js','./town-art.js','./activities.js','./town-state.js',
   './assets-manifest.js','./assets-registry.js','./venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
 ].map(path => new URL(path + '?build=' + BUILD,scope).href))
-for (const path of ['./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png']) {
+for (const path of [
+  './manifest.webmanifest',
+  './favicon.ico',
+  './favicon-16x16.png',
+  './favicon-32x32.png',
+  './apple-touch-icon.png',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png'
+]) {
   assets.add(new URL(path,scope).href)
 }
 const officialAssets = new Set(
