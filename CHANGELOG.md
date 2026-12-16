@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026-12-16 — 音響・アニメーション・演出 総合整備 Ver.2.0（Ver.0.3.0-alpha.1 最終工程）
+
+### 主な追加・変更内容
+- **演出ディレクター（`presentation-director.js` 新設）**: 9つの文脈モード（`title`, `explore`, `operate`, `guide`, `task-stimulus`, `task-respond`, `task-done`, `ending`, `paused`）と全15施設＋共通画面の空間プロファイルを一元管理し、DOM属性（`data-presentation`, `data-scene-mood`, `allow-ambient-motion`, `is-task-stimulus`, `is-ending-mode`）と音響ポリシーを同期。
+- **統合プロシージャル音響エンジン（`audio.js` 刷新）**:
+  - 論理的に分離された6バス（`bgmBus`, `ambienceBus`, `sfxBus`, `socialBus`, `endingBus`, 完全独立 `stimulusBus`）＋6.4kHzシルク・ローパス＋`DynamicsCompressorNode` クリッピング防止リミッター＋同時発音数制限（上限18）を実装。
+  - 100% Web Audio API 独自合成により、BGM 8テーマ（音楽堂 `silent`・終了非ループ子守唄 `ending` 含む）、空間環境音 8プロファイル、素材フォーリー／操作効果音 45種、どうぶつソーシャル応答 5種、Gentle Ending 2種、聴覚認知課題専用の決定論的独立刺激 3種（`bells`, `chime`, `drum` 各0.34秒）を整備。
+  - Safari/PWA向け `suspendAudio()` / `resumeAudio()` および `SpeechSynthesis` ダッキング固着防止ウォッチドッグを追加。
+- **聴覚認知課題のA09音声ガード（`game.js`, `venue-view.js`）**: 聴覚課題（`kind === 'audio'`）では `stimulusBus` 再生中に世界BGM・環境音を完全無音化し、音声未設定・中断時（`audioState !== 'ready'`）は回答入力をブロックして誤答・支援回数を記録せず、非懲罰的な案内（`.audio-guard-notice`）を表示。
+- **Living Toybook アニメーション・因果演出（`style.css`, `venue-play.js`, `venue-view.js`, `game.js`）**:
+  - ボタンヒットボックスを一切動かさず内側 `.asset-frame` / `.asset-img` のみを動かす因果マイクロモーション（着地・開花・調理・波紋・スタンプ・幕開閉・絵本めくり・上限の穏やかな揺れ・自由探索時のみの控えめな呼吸）と穏やかな場面遷移（220ms）を実装。
+  - 認知課題中・音声案内中・保護者画面・Reduced Motion 時は周辺アニメーションを自動抑止。
+- **オフラインPWA更新（`sw.js`）**: `presentation-director.js` をプリキャッシュ対象へ追加し、キャッシュ世代サフィックスを `-p2` へ更新（既存プレフィックス `little-woodland-`・ビルドID `802df13e420c`・セーブキー `little-woodland.world`・公式WebP素材182枚は完全維持）。
+- **設計・台帳ドキュメント整備**: `SOUND_DESIGN.md`, `AUDIO_ASSET_REGISTRY.md`, `ANIMATION_SPEC.md` を新設し、`UI_UX_SPEC.md` に参照を追記。
+
+---
+
 ## 2026-12-15 — 正式名称および制作元表記の変更（Ver.0.3.0-alpha.1 継続）
 
 ### ブランド・表示名称の変更

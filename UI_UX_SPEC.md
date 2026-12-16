@@ -3,11 +3,11 @@
 - **正式商品名 / 略称 / 英語表記**: こもりっぽ ～ちいさなどうぶつの街～ / こもりっぽ / Komorippo（旧開発名称: Little Woodland / もふりの (Mofurino)）
 - **制作元**: Tovrinea Studio（旧表記: NoxlumeStudio / Nox Lume Studio）
 - **対象バージョン**: Ver.0.3.0-alpha.1（ビルドID: `909a891c106c` / ベースライン: Ver.0.2.0-alpha.2 / Build `58e8cdc1ce57`）
-- **ステータス**: **発達適合型UI/UX（Ver.1.1統合）実装・D01〜D13確認・素材制作条件確定済み**（詳細実測・技術契約は `ASSET_PRODUCTION_SPEC.md` を参照）
+- **ステータス**: **発達適合型UI/UX（Ver.1.1統合）実装・D01〜D13確認・素材制作条件確定済み**（画像素材契約は `ASSET_PRODUCTION_SPEC.md`、Ver.0.3 α 音響・アニメーション・演出仕様は `SOUND_DESIGN.md` / `AUDIO_ASSET_REGISTRY.md` / `ANIMATION_SPEC.md` を参照）
 - **対象ユーザー**:
   - 主利用者: 3〜4歳の幼児（**ひらがなが読めない前提**で、視覚と音声・手触りだけで自律的に遊べること）
   - 副利用者: 保護者（時間管理・音量・難易度・データ管理を安全に行えること）
-- **スコープ**: UI/UXおよびレイアウト・組み込み構造の仕様確定（本仕様では画像・音響の本制作やゲームロジックの作り替えは行わない）
+- **スコープ**: UI/UXおよびレイアウト・組み込み構造の仕様確定（音響・演出の統合実装仕様は `SOUND_DESIGN.md` および `ANIMATION_SPEC.md` に分離管理）
 
 ---
 

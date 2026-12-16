@@ -2048,13 +2048,184 @@ button.building:active svg, button.building:active .asset-img { transform: trans
   transform: scale(1.04);
 }
 
-/* Attention & Ambient Stimulus Suppression during Tasks or Voice Instructions (Section 6 / D11) */
+/* Attention & Ambient Stimulus Suppression during Tasks or Voice Instructions (Section 6 / D11 & Ver.2.0 Presentation Director) */
 #app.is-focused-task .smoke,
 #app.is-focused-task .eyes,
 #app.is-focused-task .is-guided,
 #app.is-speaking .smoke,
-#app.is-speaking .is-guided {
+#app.is-speaking .is-guided,
+#app[data-presentation="task-stimulus"] .smoke,
+#app[data-presentation="task-stimulus"] .eyes,
+#app[data-presentation="task-stimulus"] .is-guided,
+#app[data-presentation="task-respond"] .smoke,
+#app[data-presentation="task-respond"] .eyes,
+#app[data-presentation="task-respond"] .is-guided,
+#app[data-presentation="guide"] .smoke,
+#app[data-presentation="guide"] .is-guided,
+#app[data-presentation="paused"] .smoke,
+#app[data-presentation="paused"] .eyes,
+#app[data-presentation="paused"] .is-guided {
   animation: none !important;
+}
+
+/* ==================== LIVING TOYBOOK CHOREOGRAPHY (Ver.0.3 α Ver.2.0) ==================== */
+/* Hitbox-safe: all transform animations target inner .asset-frame / .asset-img / svg, never button hitboxes */
+.scene-enter {
+  animation: scene-enter-fade 220ms cubic-bezier(.22, .85, .36, 1) 1;
+}
+@keyframes scene-enter-fade {
+  from { opacity: .72; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Subtle clay-doll breathing: strictly gated to #app.allow-ambient-motion */
+#app.allow-ambient-motion .stage-animal-alive .asset-img,
+#app.allow-ambient-motion .stage-animal-alive > svg,
+#app.allow-ambient-motion .stage-animal-alive > .asset-frame {
+  transform-origin: center bottom;
+  animation: clay-breathe 3.8s ease-in-out infinite;
+}
+@keyframes clay-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.8px) scale(1.016); }
+}
+
+/* Causal wooden landing / placement settle */
+.just-settled > .asset-frame,
+.just-settled .asset-img,
+.just-settled > svg {
+  transform-origin: center bottom;
+  animation: toy-settle 280ms cubic-bezier(.2, 1.15, .35, 1) 1;
+}
+@keyframes toy-settle {
+  0% { transform: translateY(-5px) scale(.94); }
+  55% { transform: translateY(1px) scale(1.04, .96); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* Gentle non-punitive limit nudge (capacity full) */
+.gentle-nudge > .asset-frame,
+.gentle-nudge .asset-img,
+.motion-nudge .venue-result .asset-frame {
+  transform-origin: center center;
+  animation: gentle-limit-sway 280ms ease-in-out 1;
+}
+@keyframes gentle-limit-sway {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-4px); }
+  70% { transform: translateX(4px); }
+}
+
+/* Facility-specific causal micro-motions (inner artwork only) */
+.motion-stamp .venue-result .asset-frame,
+.motion-settle .venue-result .asset-frame {
+  transform-origin: center bottom;
+  animation: toy-settle 260ms cubic-bezier(.22, 1.12, .36, 1) 1;
+}
+.motion-bloom .venue-result .asset-frame {
+  transform-origin: center bottom;
+  animation: soft-bloom 320ms cubic-bezier(.2, 1.12, .35, 1) 1;
+}
+@keyframes soft-bloom {
+  0% { transform: scale(.86) translateY(3px); }
+  65% { transform: scale(1.05) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.motion-simmer .venue-result .asset-frame {
+  transform-origin: center bottom;
+  animation: warm-simmer 360ms ease-in-out 1;
+}
+@keyframes warm-simmer {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-3px) rotate(-2deg); }
+  70% { transform: translateY(-2px) rotate(2deg); }
+}
+.motion-glide .venue-result .asset-frame {
+  animation: smooth-glide 320ms cubic-bezier(.22, .9, .32, 1) 1;
+}
+@keyframes smooth-glide {
+  0% { transform: translateX(-10px) scale(.97); }
+  100% { transform: translateX(0) scale(1); }
+}
+.motion-ripple .venue-result .asset-frame {
+  transform-origin: center center;
+  animation: water-bob 360ms ease-in-out 1;
+}
+@keyframes water-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-3px) scale(1.03, .98); }
+  75% { transform: translateY(1px) scale(.99, 1.02); }
+}
+.motion-sway .venue-host .asset-frame {
+  transform-origin: center bottom;
+  animation: cozy-sway 380ms ease-in-out 1;
+}
+@keyframes cozy-sway {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-3.5deg); }
+  70% { transform: rotate(3deg); }
+}
+.motion-ring .stage-instrument.selected .asset-frame,
+.motion-ring .venue-result .asset-frame {
+  transform-origin: center center;
+  animation: chime-ring 300ms ease-out 1;
+}
+@keyframes chime-ring {
+  0% { transform: scale(.95) rotate(-3deg); }
+  45% { transform: scale(1.05) rotate(2.5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.motion-curtain .theater-box .asset-frame {
+  transform-origin: top center;
+  animation: curtain-unfurl 320ms cubic-bezier(.22, .85, .36, 1) 1;
+}
+@keyframes curtain-unfurl {
+  0% { transform: scaleY(.94); opacity: .88; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+.anim-page-settle {
+  transform-origin: left center;
+  animation: page-settle 240ms cubic-bezier(.22, .85, .36, 1) 1;
+}
+@keyframes page-settle {
+  0% { opacity: .78; transform: translateX(8px) scale(.985); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* A09 Auditory Task Availability / Interruption Notice (non-punitive recovery cue) */
+.audio-guard-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px auto 8px;
+  padding: 10px 14px;
+  max-width: 460px;
+  border-radius: 14px;
+  background: #fff4da;
+  border: 2px solid #c99452;
+  color: var(--ink);
+  font-size: .92rem;
+  font-weight: 700;
+  text-align: center;
+}
+.audio-guard-notice small {
+  font-weight: 500;
+  color: var(--subink);
+  font-size: .82rem;
+}
+
+/* Gentle Ending twilight warmth (calm wrap-up, zero rush) */
+#app.is-ending-mode .goodbye .asset-frame {
+  filter: drop-shadow(0 6px 14px #d7a66044);
+}
+#app[data-presentation="ending"] .game-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 25%, #ffdca81a 0%, #8c664218 100%);
+  z-index: 1;
 }
 
 /* Primary iPad / Desktop Toddler Touch Target Reinforcement (64-80 CSS px goal, Section 9 / D04) */

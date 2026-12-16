@@ -6,7 +6,13 @@ import { freeAction, useTownObject } from './venue-play.js?build=802df13e420c'
 import { animals, breads, furniture, palette, colorNames, places, recipes, shapes } from './catalog.js?build=802df13e420c'
 import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from './world.js?build=802df13e420c'
 import { newOrder, giveBread, visibleOptions } from './challenge.js?build=802df13e420c'
-import { unlockAudio, music, effect, speak, stopVoice, playInstrument, audioReady, onVoiceState } from './audio.js?build=802df13e420c'
+import {
+  unlockAudio, music, effect, speak, stopVoice,
+  playInstrument, playStimulus, clearStimulusWindow,
+  playSfx, playSocialSfx, setAudioScene, suspendAudio, resumeAudio,
+  audioReady, onVoiceState,
+} from './audio.js?build=802df13e420c'
+import { computePresentationState, applyPresentationDOM } from './presentation-director.js?build=802df13e420c'
 import { icon, animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=802df13e420c'
 import {
   renderAssetFrame,
@@ -85,11 +91,60 @@ const venueActivityCursor = {}
 let trialGuardUntil = 0
 let orderGuardUntil = 0
 let lastMutateStamp = { key: '', at: 0 }
+let voiceIsActive = false
+let sceneEnterUntil = 0
+let lastSettle = { target: '', at: 0 }
 const DEBOUNCED_ACTIONS = new Set([
   'answer', 'bread', 'complete', 'carry', 'visit', 'bake', 'order', 'activity',
   'useTown', 'useFood', 'useProp', 'storeItem', 'storeProp', 'eatMeal', 'place', 'cell'
 ])
-onVoiceState(active => app.classList.toggle('is-speaking', active))
+const SELF_VOICED_ACTIONS = new Set([
+  'local', 'sceneObject', 'useTown', 'useFood', 'useProp', 'eatMeal', 'place', 'plate',
+  'bake', 'complete', 'cell', 'answer', 'hear', 'bread', 'give', 'feed', 'lamp', 'curtain',
+  'seat', 'bench', 'react', 'wave', 'friend', 'bear', 'beaver', 'hostPlay', 'togglePalette',
+  'storeItem', 'storeProp', 'storyPrev', 'storyNext', 'storyTouch', 'district', 'visit',
+  'ride', 'choose', 'start', 'title', 'town', 'finish', 'parentFinish', 'renew',
+  'pickFurniture', 'homeItem', 'pickFood', 'part', 'unpick', 'unpickFood', 'unpickPart',
+  'traySlot', 'trayAdd', 'topping', 'carry', 'openMail', 'replayItem', 'playProp',
+  'orderHint', 'activityHint', 'buildHint', 'storyClose', 'activityExit'
+])
+function syncPresentation() {
+  const reduced = Boolean(world.settings.reduce || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const state = computePresentationState({
+    screen,
+    district,
+    panel,
+    hidden: Boolean(document.hidden),
+    voiceActive: voiceIsActive,
+    trial,
+    trialKind: trial ? (activities[trial.id]?.kind ?? '') : '',
+    audioPlaying,
+    order,
+    buildRecipe: build.recipe,
+    operating: Boolean(pickedFurniture || pickedFood || part || drag?.moved),
+    reduced,
+    endingNotice: armed,
+  })
+  applyPresentationDOM(app, state, screen)
+  setAudioScene(state, () => world.settings)
+  return state
+}
+function markSettle(target) {
+  lastSettle = { target, at: Date.now() }
+}
+function isFreshSettle(target) {
+  return lastSettle.target === target && Date.now() - lastSettle.at < 550
+}
+function emitVenueCue(cue) {
+  if (!cue) return
+  if (cue.sfx) playSfx(world.settings, cue.sfx)
+  if (cue.social) playSocialSfx(world.settings, cue.social)
+}
+onVoiceState(active => {
+  voiceIsActive = active
+  app.classList.toggle('is-speaking', active)
+  syncPresentation()
+})
 installAssetErrorFallback(app, () => render())
 
 function freeBuild() {
@@ -115,6 +170,7 @@ function sessionExpired() {
 }
 function start() {
   if (sessionExpired()) return finish(true)
+  playSfx(world.settings, 'door-enter')
   if (!world.player) return go('choose')
   begin(world.player)
 }
@@ -124,16 +180,19 @@ function begin(player) {
   world.player = player
   world.session ??= { started: now, deadline: now + world.settings.minutes * 60000, ended: false }
   save()
+  playSocialSfx(world.settings, 'happy')
   go('town')
-  music(() => world.settings, true)
 }
 function finish(expired) {
   if (expired && world.session) world.session.ended = true
   save()
   panel = null
   travel = null
-  music(() => world.settings, false)
+  audioGeneration++
+  audioPlaying = false
+  clearStimulusWindow()
   go('end')
+  playSfx(world.settings, 'ending-chime', { bus: 'ending', priority: 'ending' })
   speak(world.settings, 'また あそぼうね')
 }
 function nextVenueGame(place) {
@@ -147,12 +206,14 @@ function nextVenueGame(place) {
 }
 function go(next, options = {}) {
   stopVoice()
+  clearStimulusWindow()
+  const changed = screen !== next
   screen = next
+  if (changed) sceneEnterUntil = Date.now() + 260
   if (Object.hasOwn(venues, next) || Object.hasOwn(places, next)) {
     district = districtFor(next)
     addHistory(next, 'visit', false)
   }
-  if (trial && activities[trial.id].kind === 'audio' && next !== 'end' && next !== 'title') music(() => world.settings, true)
   trial = null
   trialDoneAt = 0
   orderDoneAt = 0
@@ -199,6 +260,13 @@ function openGate(target = 'parent') {
   gateNote = ''
   gateTarget = target === 'renew' ? 'renew' : 'parent'
   panel = 'gate'
+  if (trial && activities[trial.id].kind === 'audio' && audioPlaying) {
+    audioGeneration++
+    audioPlaying = false
+    trial.audioState = 'interrupted'
+    trial.phase = 'preview'
+    clearStimulusWindow()
+  }
   stopVoice()
   render()
   app.querySelector('#answer')?.focus()
@@ -269,11 +337,11 @@ function townScene(active) {
   ${active ? `
     <div class="landmark-wrap oak">${reaction === 'tree' ? reactionBubble('tree') : ''}${button('react', 'き', renderAssetFrame('prop:tree', tree(), 'center-bottom'), 'landmark ' + (reaction === 'tree' ? 'wiggle' : ''), 'tree')}</div>
     <div class="landmark-wrap bloom">${reaction === 'flowers' ? reactionBubble('flowers') : ''}${button('react', 'はな', renderAssetFrame('prop:flowers', flowers(), 'center-bottom'), 'landmark ' + (reaction === 'flowers' ? 'wiggle' : ''), 'flowers')}</div>
-    <div class="landmark-wrap neighbor">${reaction === 'neighbor' ? reactionBubble('neighbor') : ''}${button('wave', 'くまさん', renderAnimalFrame('bear', { happy: reaction === 'neighbor', fallbackSvg: animalArt('bear') }), 'landmark ' + (reaction === 'neighbor' ? 'wave' : ''), 'neighbor')}</div>
+    <div class="landmark-wrap neighbor stage-animal-alive">${reaction === 'neighbor' ? reactionBubble('neighbor') : ''}${button('wave', 'くまさん', renderAnimalFrame('bear', { happy: reaction === 'neighbor', fallbackSvg: animalArt('bear') }), 'landmark ' + (reaction === 'neighbor' ? 'wave' : ''), 'neighbor')}</div>
     <div class="landmark-wrap bench">${button('bench', 'ベンチ', renderPropFrame('prop:bench', icon('bench'), 'center-bottom', '', ['ui:bench']), 'landmark', '', `aria-pressed="${bench}"`)}</div>
   ` : ''}
   <div class="front-flowers" aria-hidden="true">${flowers()}${flowers()}</div>
-  <div class="avatar ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div></div>`
+  <div class="avatar stage-animal-alive ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div></div>`
 }
 function titleScene() {
   return `<main class="title-shell" tabindex="-1">
@@ -331,19 +399,19 @@ function homeScene() {
         ${button('place', label, slotArt, 'token destination' + (isSelf ? ' is-self' : ''), String(slot))}
       </div>`
     }
-    return `<div class="home-slot" style="${position(slot)}" data-drop="home" data-value="${slot}">
+    return `<div class="home-slot ${isFreshSettle('home-' + slot) ? 'just-settled' : ''}" style="${position(slot)}" data-drop="home" data-value="${slot}">
       ${item ? objectButton(item, 'homeItem', 'on-floor')
         : button('place', `あいている ばしょ ${slot + 1}`, `<span class="slot-vacant-dot" aria-hidden="true">${icon('drop')}</span>`, 'token vacant', String(slot))}
     </div>`
   }).join('')
 
-  const npc = `<div class="home-friend ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -14) : 'left:58%;top:43%'}">
+  const npc = `<div class="home-friend stage-animal-alive ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -14) : 'left:58%;top:43%'}">
     ${reaction === 'eat' || reaction === 'friend' ? reactionBubble(reaction) : ''}
     ${button('friend', 'ねこさん', renderAnimalFrame('cat', { happy: reaction === 'eat' || reaction === 'friend', fallbackSvg: animalArt('cat') }), 'token ' + (reaction === 'eat' ? 'nibble' : reaction === 'friend' ? 'wave' : ''))}
   </div>`
 
   const plateHtml = table && (world.plate || pickedFood)
-    ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''}" style="${position(table.slot, 0, -9)}">
+    ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''} ${isFreshSettle('home-plate') ? 'just-settled' : ''}" style="${position(table.slot, 0, -9)}">
       ${button('plate', pickedFood ? 'テーブルに おく' : 'パンのおさら',
         world.plate ? renderBreadFrame(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping, breadArt(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping)) : icon('drop'),
         'token plate-button ' + (pickedFood ? 'destination' : ''))}
@@ -447,7 +515,8 @@ function shopScene() {
   const cells = build.cells.map((shape, index) => {
     const outline = build.expected[index]
     const isDropTarget = Boolean(part && (!build.recipe || !shape))
-    return `<div class="assembly-cell ${build.support > 1 && !shape && outline ? 'glow' : ''} ${isDropTarget ? 'is-target' : ''}" data-drop="part" data-value="${index}">
+    const cellFeedback = isFreshSettle('cell-' + index) ? ' just-settled' : isFreshSettle('cell-nudge-' + index) ? ' gentle-nudge' : ''
+    return `<div class="assembly-cell ${build.support > 1 && !shape && outline ? 'glow' : ''} ${isDropTarget ? 'is-target' : ''}${cellFeedback}" data-drop="part" data-value="${index}">
       ${button('cell', shape ? shapes[shape] + 'を えらぶ' : `ここに おく ${index + 1}`,
         shape ? renderPartFrame(shape, tint, partArt(shape, tint)) : outline ? renderPartFrame(outline, tint, partArt(outline, tint)) : icon('drop'),
         'token ' + (shape ? 'filled' : 'outline') + (index === fromCell ? ' selected' : '') + (isDropTarget && !shape ? ' destination' : ''),
@@ -553,9 +622,11 @@ function render() {
     : endScene()
   app.classList.toggle('reduced', world.settings.reduce)
   app.classList.toggle('is-focused-task', Boolean(trial || order || build.recipe))
-  app.innerHTML = `<div class="game-frame" ${panel ? 'inert' : ''}>${content}
+  const entering = Date.now() < sceneEnterUntil
+  app.innerHTML = `<div class="game-frame ${entering ? 'scene-enter' : ''}" ${panel ? 'inert' : ''}>${content}
   <div id="session-note" class="session-note" role="status" ${!notice || !playing() ? 'hidden' : ''}>${playing() && notice ? icon('moon') + '<span>' + notice + '</span>' : ''}</div>
   <div class="feedback" role="status" ${note ? '' : 'hidden'}>${note}</div></div>${overlay()}`
+  syncPresentation()
   app.querySelectorAll('.tray-scroll,.dialog,.shared-items').forEach((element, i) => {
     if (previousScroll[i]) [element.scrollLeft, element.scrollTop] = previousScroll[i]
   })
@@ -577,23 +648,27 @@ function placePart(index) {
   if (build.recipe && (build.cells[index] || part !== build.expected[index])) {
     build.support = Math.min(3, build.support + 1)
     note = 'かたちを くらべてみよう'
+    markSettle('cell-nudge-' + index)
+    playSfx(world.settings, 'gentle-limit')
     return
   }
   if (fromCell !== null) build.cells[fromCell] = build.cells[index]
   build.cells[index] = part
   part = null
   fromCell = null
-  effect(world.settings, true)
+  markSettle('cell-' + index)
+  playSfx(world.settings, 'wood-place')
 }
 function feed() {
   if (!world.plate) {
     note = 'パンを おさらに のせよう'
+    playSfx(world.settings, 'gentle-limit')
     return
   }
   world.plate = null
   react('eat')
   note = 'いただきます！'
-  effect(world.settings, true)
+  playSocialSfx(world.settings, 'eat')
   save()
 }
 function toggleSeat(preferred) {
@@ -602,6 +677,8 @@ function toggleSeat(preferred) {
   if (!chair) return
   world.seated = world.seated === chair.id ? null : chair.id
   react('friend')
+  playSfx(world.settings, 'wood-place')
+  playSocialSfx(world.settings, world.seated ? 'greet' : 'rest')
   save()
 }
 function act(action, value) {
@@ -611,10 +688,10 @@ function act(action, value) {
   if (leftForNewActivity(action)) return
   if (handleTownAction(action, value)) { render(); return }
   switch (action) {
-    case 'title': return go('title')
+    case 'title': playSfx(world.settings, 'door-enter'); return go('title')
     case 'start': return start()
     case 'choose': return begin(value)
-    case 'town': return go('town')
+    case 'town': playSfx(world.settings, 'door-enter'); return go('town')
     case 'finish': return finish(false)
     case 'parentFinish': return finish(true)
     case 'gate': return openGate(value || 'parent')
@@ -654,6 +731,7 @@ function act(action, value) {
       const place = value
       travel = place
       bench = false
+      playSfx(world.settings, 'door-enter')
       render()
       setTimeout(() => {
         if (screen === 'town' && travel === place && !panel) {
@@ -666,32 +744,60 @@ function act(action, value) {
       }, world.settings.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 510)
       return
     }
-    case 'react': react(value); break
-    case 'wave': react(value); break
-    case 'bench': bench = !bench; react('neighbor'); break
-    case 'lamp': world.lamp = !world.lamp; save(); break
-    case 'curtain': world.curtain = !world.curtain; save(); break
+    case 'react':
+      react(value)
+      playSfx(world.settings, value === 'flowers' ? 'flower-bloom' : 'leaf-rustle')
+      break
+    case 'wave':
+      react(value)
+      playSocialSfx(world.settings, 'greet')
+      break
+    case 'bench':
+      bench = !bench
+      react('neighbor')
+      playSfx(world.settings, 'wood-place')
+      playSocialSfx(world.settings, bench ? 'rest' : 'greet')
+      break
+    case 'lamp':
+      world.lamp = !world.lamp
+      playSfx(world.settings, 'lamp-click')
+      save()
+      break
+    case 'curtain':
+      world.curtain = !world.curtain
+      playSfx(world.settings, 'curtain-swish')
+      save()
+      break
     case 'seat': toggleSeat(); break
     case 'friend':
       if (world.plate) feed()
-      else react('friend')
+      else {
+        react('friend')
+        playSocialSfx(world.settings, 'greet')
+      }
       break
     case 'feed': feed(); break
     case 'pickFood':
       pickedFood = pickedFood === value ? null : value
       pickedFurniture = null
+      playSfx(world.settings, pickedFood ? 'ui-select' : 'ui-cancel')
       note = pickedFood ? 'おさらに のせよう' : ''
       break
     case 'unpickFood':
       pickedFood = null
+      playSfx(world.settings, 'ui-cancel')
       break
     case 'plate':
       if (pickedFood) {
         if (setPlate(world, pickedFood)) {
           pickedFood = null
-          effect(world.settings, true)
+          markSettle('home-plate')
+          playSfx(world.settings, 'plate-set')
           save()
-        } else note = 'テーブルを おこう'
+        } else {
+          note = 'テーブルを おこう'
+          playSfx(world.settings, 'gentle-limit')
+        }
       } else if (world.plate) feed()
       break
     case 'homeItem': {
@@ -699,20 +805,24 @@ function act(action, value) {
       if (!item) return
       pickedFurniture = pickedFurniture === value ? null : value
       pickedFood = null
+      playSfx(world.settings, pickedFurniture ? 'wood-pick' : 'ui-cancel')
       note = pickedFurniture ? 'おきたい ばしょを さわってね' : ''
       break
     }
     case 'pickFurniture':
       pickedFurniture = pickedFurniture === value ? null : value
       pickedFood = null
+      playSfx(world.settings, pickedFurniture ? 'wood-pick' : 'ui-cancel')
       break
-    case 'unpick': pickedFurniture = null; break
-    case 'unpickPart': part = null; fromCell = null; break
+    case 'unpick': pickedFurniture = null; playSfx(world.settings, 'ui-cancel'); break
+    case 'unpickPart': part = null; fromCell = null; playSfx(world.settings, 'ui-cancel'); break
     case 'place':
       if (pickedFurniture) {
-        moveObject(world, pickedFurniture, Number(value))
+        const slotIndex = Number(value)
+        moveObject(world, pickedFurniture, slotIndex)
         pickedFurniture = null
-        effect(world.settings, true)
+        markSettle('home-' + slotIndex)
+        playSfx(world.settings, 'wood-place')
         save()
       }
       break
@@ -722,6 +832,7 @@ function act(action, value) {
         bread = kind
         baked = false
         trayFocus = null
+        playSfx(world.settings, 'dough-pat')
         break
       }
       if (Date.now() < orderGuardUntil) return
@@ -731,10 +842,13 @@ function act(action, value) {
         orderDoneAt = Date.now() + 2500
         react('bear')
         save()
-        effect(world.settings, true)
+        playSfx(world.settings, 'task-done')
         speak(world.settings, 'パンを ありがとう')
       } else if (order.phase === 'support') {
+        playSfx(world.settings, 'task-ack')
         speak(world.settings, 'みほんと くらべてみよう')
+      } else {
+        playSfx(world.settings, 'task-step')
       }
       break
     }
@@ -744,15 +858,18 @@ function act(action, value) {
       if (entry && trayFocus === index) {
         delete tray[index]
         trayFocus = null
+        playSfx(world.settings, 'ui-cancel')
       } else if (entry) {
         bread = entry.kind
         baked = entry.baked
         venuePlay.choice = entry.filling ?? ''
         topping = entry.topping
         trayFocus = index
+        playSfx(world.settings, 'ui-select')
       } else {
         tray[index] = { kind: bread, baked, filling: ingredient(), topping }
         trayFocus = index
+        playSfx(world.settings, 'plate-set')
       }
       break
     }
@@ -761,17 +878,22 @@ function act(action, value) {
       if (index !== undefined) {
         tray[index] = { kind: bread, baked, filling: ingredient(), topping }
         trayFocus = index
-      } else note = 'トレーの パンを かごへ うつそう'
+        playSfx(world.settings, 'plate-set')
+      } else {
+        note = 'トレーの パンを かごへ うつそう'
+        playSfx(world.settings, 'gentle-limit')
+      }
       break
     }
     case 'topping':
       topping = topping === value ? undefined : value === 'seeds' ? 'seeds' : 'berries'
       if (trayFocus !== null && tray[trayFocus]) tray[trayFocus].topping = topping
+      playSfx(world.settings, topping ? 'topping-sprinkle' : 'ui-cancel')
       break
     case 'bake':
       baked = true
       if (trayFocus !== null && tray[trayFocus]) tray[trayFocus] = { kind: bread, baked: true, filling: ingredient(), topping }
-      effect(world.settings, true)
+      playSfx(world.settings, 'oven-bake')
       note = 'パンが やけたよ'
       break
     case 'carry': {
@@ -785,15 +907,20 @@ function act(action, value) {
         })
         trayFocus = null
       } else if (addFood(bread, baked, ingredient(), topping)) stored++
+      playSfx(world.settings, stored ? 'basket-put' : 'gentle-limit')
       note = stored ? 'おうちで パンを たべられるよ' : 'かごが いっぱい。おうちで たべよう'
       save()
       break
     }
-    case 'bear': react('bear'); break
+    case 'bear':
+      react('bear')
+      playSocialSfx(world.settings, 'greet')
+      break
     case 'give':
       if (trayFocus !== null) delete tray[trayFocus]
       trayFocus = null
       react('eat')
+      playSocialSfx(world.settings, 'eat')
       note = 'くまさん、いただきます！'
       break
     case 'order':
@@ -819,10 +946,14 @@ function act(action, value) {
       }
       order.support++
       order.phase = 'support'
+      playSfx(world.settings, 'task-hint')
       note = 'みほんを みてみよう'
       speak(world.settings, note)
       break
-    case 'beaver': react('beaver'); break
+    case 'beaver':
+      react('beaver')
+      playSocialSfx(world.settings, 'greet')
+      break
     case 'tint': tint = value; break
     case 'product': freeProduct = value; break
     case 'recipe': {
@@ -851,6 +982,7 @@ function act(action, value) {
     case 'part':
       part = part === value && fromCell === null ? null : value
       fromCell = null
+      playSfx(world.settings, part ? 'wood-pick' : 'ui-cancel')
       break
     case 'cell': {
       const index = Number(value)
@@ -858,6 +990,7 @@ function act(action, value) {
       else if (!build.recipe && build.cells[index]) {
         part = build.cells[index]
         fromCell = index
+        playSfx(world.settings, 'wood-pick')
       }
       break
     }
@@ -870,7 +1003,10 @@ function act(action, value) {
         fromCell = null
         placePart(first)
         note = 'こうやって おけるよ'
-      } else note = 'わくと おなじ かたちを さがそう'
+      } else {
+        playSfx(world.settings, 'task-hint')
+        note = 'わくと おなじ かたちを さがそう'
+      }
       speak(world.settings, note)
       break
     }
@@ -878,6 +1014,7 @@ function act(action, value) {
       if (build.recipe ? !build.cells.every(Boolean) : !build.cells.some(Boolean)) return
       if (world.objects.length >= 16) {
         note = 'かぐが いっぱい。いまある かぐで あそぼう'
+        playSfx(world.settings, 'gentle-limit')
         break
       }
       world.objects.push({
@@ -891,7 +1028,8 @@ function act(action, value) {
       freeProduct = 'sculpture'
       note = 'おうちに かざろう'
       save()
-      effect(world.settings, true)
+      playSfx(world.settings, 'wood-complete')
+      playSocialSfx(world.settings, 'happy')
       break
     }
     default: return
@@ -913,7 +1051,7 @@ app.addEventListener('click', event => {
   }
   unlockAudio()
   const listening = trial && activities[trial.id].kind === 'audio' && ['hear','answer','activityHint'].includes(action)
-  if (!listening) effect(world.settings)
+  if (!listening && !SELF_VOICED_ACTIONS.has(action)) playSfx(world.settings, 'ui-tap')
   act(action, value)
 })
 app.addEventListener('submit', event => {
@@ -929,6 +1067,7 @@ app.addEventListener('submit', event => {
     app.querySelector('.parent-header button')?.focus()
   } else {
     gateNote = '答えをもう一度ご確認ください。'
+    playSfx(world.settings, 'gentle-limit')
     render()
     app.querySelector('#answer')?.focus()
   }
@@ -941,6 +1080,11 @@ app.addEventListener('input', event => {
   const output = input.nextElementSibling
   if (output) output.textContent = input.value
   if (key === 'voice' && !world.settings.voice) stopVoice()
+  if (key === 'effects' && world.settings.effects === 0 && trial && activities[trial.id].kind === 'audio' && trial.phase !== 'done') {
+    trial.audioState = 'unavailable'
+    trial.phase = 'preview'
+  }
+  syncPresentation()
   save()
 })
 app.addEventListener('change', event => {
@@ -971,8 +1115,9 @@ app.addEventListener('change', event => {
       break
     case 'mode': world.settings.mode = input.value; order = null; break
     case 'advanced': world.settings.advanced = input.checked; build = freeBuild(); part = null; fromCell = null; break
-    case 'reduce': world.settings.reduce = input.checked; app.classList.toggle('reduced', input.checked); break
-    case 'effects': effect(world.settings, true); break
+    case 'reduce': world.settings.reduce = input.checked; app.classList.toggle('reduced', input.checked); syncPresentation(); break
+    case 'effects': playSfx(world.settings, 'ui-select'); break
+    case 'music': syncPresentation(); break
     case 'voice': speak(world.settings, 'こんにちは'); break
   }
   save()
@@ -1096,6 +1241,8 @@ function tick() {
       ticker.innerHTML = icon('moon') + '<span>' + notice + '</span>'
       ticker.hidden = false
     }
+    playSfx(world.settings, 'ending-notice')
+    syncPresentation()
     if (!panel) speak(world.settings, notice)
   } else if (left > 60000) {
     const ticker = app.querySelector('#session-note')
@@ -1140,10 +1287,26 @@ function tick() {
   }
 }
 window.setInterval(tick, 300)
-window.addEventListener('pagehide', stopVoice)
+window.addEventListener('pagehide', () => {
+  suspendAudio()
+})
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopVoice()
-  else tick()
+  if (document.hidden) {
+    suspendAudio()
+    if (trial && activities[trial.id].kind === 'audio' && audioPlaying) {
+      audioGeneration++
+      audioPlaying = false
+      clearStimulusWindow()
+      trial.audioState = 'interrupted'
+      trial.phase = 'preview'
+    }
+    syncPresentation()
+  } else {
+    resumeAudio(() => world.settings)
+    syncPresentation()
+    tick()
+    if (trial && activities[trial.id].kind === 'audio' && trial.audioState === 'interrupted') render()
+  }
 })
 window.addEventListener('storage', event => {
   if (event.key !== saveKey) return
@@ -1154,7 +1317,7 @@ window.addEventListener('storage', event => {
     if (sessionExpired()) finish(true)
     else if (!event.newValue) {
       panel = null
-      music(() => world.settings, false)
+      clearStimulusWindow()
       go('title')
     } else render()
   } catch { /* Leave the running game intact if a different revision wrote the key. */ }
@@ -1228,7 +1391,7 @@ function exitTrial() {
       venuePlay.layout = [...venuePlay.layout.filter(key => key.startsWith('prop-')), 'boat', 'wave']
     }
   }
-  if (trial && activities[trial.id].kind === 'audio') music(() => world.settings, true)
+  clearStimulusWindow()
   trial = null
   trialDoneAt = 0
   audioGeneration++
@@ -1248,7 +1411,7 @@ function startActivity(key) {
   const mode = override ?? world.town.difficulty
   trial = beginTrial(key, mode, world.town.progress[key + ':basic'] ?? [], Date.now())
   if (data.kind === 'audio') {
-    music(() => world.settings, false)
+    trial.audioState = 'idle'
     speak(world.settings, spokenPromptFor(trial))
     // Automatically play the target instrument sound so 3-year-olds never stall waiting to read "おとを きく"
     setTimeout(() => {
@@ -1263,18 +1426,25 @@ function startActivity(key) {
 }
 function answerActivity(value) {
   const now = Date.now()
-  // Motor-error guard: ignore carry-over touches immediately after phase/card transitions without recording cognitive error
+  // Motor-error guard + A09 auditory guard: block answers unless audio stimulus played cleanly
   if (!trial || audioPlaying || trial.review || trial.phase !== 'respond' || now < trialGuardUntil) return
+  if (activities[trial.id].kind === 'audio' && trial.audioState !== 'ready') return
   const earlierRule = trial.sorting?.[trial.index]?.rule
   const earlierIndex = trial.index
   const outcome = tryTrial(trial, value)
   if (outcome === 'ignored') return
-  if (outcome === 'accepted' && trial.index !== earlierIndex) trialGuardUntil = now + 240
+  if (outcome === 'accepted') {
+    if (trial.index !== earlierIndex) trialGuardUntil = now + 240
+    playSfx(world.settings, 'task-step')
+  }
   if (value === 'go' && outcome !== 'support' && activities[trial.id].kind === 'signal') react('train')
   if (outcome === 'support') {
     // Non-reading guidance: rely on pulsing help icon + gentle spoken prompt rather than Japanese text toast
     const kind = activities[trial.id].kind
-    if (kind !== 'audio') speak(world.settings, spokenPromptFor(trial))
+    if (kind !== 'audio') {
+      playSfx(world.settings, 'task-hint')
+      speak(world.settings, spokenPromptFor(trial))
+    }
   }
   if (outcome === 'accepted' && earlierRule && earlierRule !== trial.sorting?.[trial.index]?.rule) speak(world.settings, sortingPrompt(trial))
   if (outcome === 'done') {
@@ -1282,15 +1452,20 @@ function answerActivity(value) {
     addHistory(screen, trial.id, trial.support > 0)
     save()
     trialDoneAt = now + 2500
-    effect(world.settings, true)
+    clearStimulusWindow()
+    playSfx(world.settings, 'task-done')
     speak(world.settings, 'いっしょに できたね')
   }
 }
 function audioSample() {
   const current = trial
   if (!current || activities[current.id].kind !== 'audio' || audioPlaying) return
+  unlockAudio()
   if (!audioReady(world.settings)) {
+    current.audioState = 'unavailable'
+    current.phase = 'preview'
     note = 'おとが ならないときは じゆうに あそぼう'
+    render()
     return
   }
   if (current.phase === 'respond') {
@@ -1302,16 +1477,43 @@ function audioSample() {
   const generation = ++audioGeneration
   audioPlaying = true
   current.phase = 'preview'
+  current.audioState = 'playing'
+  syncPresentation()
   current.sample.forEach((key, index) => setTimeout(() => {
-    if (generation === audioGeneration && !panel && !document.hidden && !sessionExpired()) playInstrument(world.settings, key)
-  }, 80 + index * 500))
+    if (generation !== audioGeneration) return
+    if (panel || document.hidden || sessionExpired() || !audioReady(world.settings)) {
+      audioGeneration++
+      audioPlaying = false
+      clearStimulusWindow()
+      current.audioState = audioReady(world.settings) ? 'interrupted' : 'unavailable'
+      current.phase = 'preview'
+      render()
+      return
+    }
+    const played = playStimulus(world.settings, key)
+    if (!played) {
+      audioGeneration++
+      audioPlaying = false
+      clearStimulusWindow()
+      current.audioState = audioReady(world.settings) ? 'interrupted' : 'unavailable'
+      current.phase = 'preview'
+      render()
+    }
+  }, 100 + index * 520))
   setTimeout(() => {
     if (generation !== audioGeneration) return
     audioPlaying = false
-    if (panel || document.hidden) return
+    if (panel || document.hidden || sessionExpired() || !audioReady(world.settings)) {
+      current.audioState = audioReady(world.settings) ? 'interrupted' : 'unavailable'
+      current.phase = 'preview'
+      render()
+      return
+    }
+    current.audioState = 'ready'
     proceedTrial(current, Date.now())
+    trialGuardUntil = Date.now() + 260
     render()
-  }, current.sample.length * 500 + 80)
+  }, current.sample.length * 520 + 200)
 }
 function isVenue(value) {
   return Object.hasOwn(venues, value)
@@ -1320,6 +1522,7 @@ function handleTownAction(action, value) {
   switch (action) {
     case 'togglePalette':
       venuePlay.paletteOpen = !venuePlay.paletteOpen
+      playSfx(world.settings, venuePlay.paletteOpen ? 'basket-open' : 'basket-close')
       return true
     case 'repeatPrompt':
       if (trial && trial.phase !== 'done' && activities[trial.id].kind !== 'audio') {
@@ -1328,13 +1531,17 @@ function handleTownAction(action, value) {
       }
       return true
     case 'district':
-      if (screen === 'town' && Object.hasOwn(districts, value) && !travel) district = value
+      if (screen === 'town' && Object.hasOwn(districts, value) && !travel) {
+        district = value
+        playSfx(world.settings, 'district-step')
+      }
       return true
     case 'ride':
       if (screen === 'station' && !venuePlay.arriving && Object.hasOwn(districts, value)) {
         const trip = venuePlay
         trip.arriving = value
         trip.moving = true
+        playSfx(world.settings, 'train-whistle')
         note = districts[value].label + 'へ しゅっぱつ'
         setTimeout(() => {
           if (screen !== 'station' || venuePlay !== trip) return
@@ -1348,6 +1555,7 @@ function handleTownAction(action, value) {
     case 'local':
       if (isVenue(screen) && !trial && !venuePlay.arriving) {
         note = freeAction(world, screen, venuePlay, value, () => id('town'))
+        emitVenueCue(venuePlay.lastCue)
         react(value)
         save()
       }
@@ -1357,12 +1565,15 @@ function handleTownAction(action, value) {
       if (screen === 'care') {
         const replies = { water: 'おみず おいしい', blanket: 'あったかいね', brush: 'ふわふわに なったよ', bench: 'となりで やすもう' }
         note = replies[venuePlay.choice] ?? 'ここで ひとやすみ しよう'
+        playSocialSfx(world.settings, venuePlay.choice === 'water' ? 'eat' : 'care')
         react(venuePlay.choice || 'friend')
       } else if (screen === 'music' && venuePlay.choice) {
         note = freeAction(world, 'music', venuePlay, 'together', () => id('town'))
+        emitVenueCue(venuePlay.lastCue)
         react('music')
       } else {
         note = world.town.mail[screen] ? 'おてがみを ありがとう' : venues[screen].free
+        playSocialSfx(world.settings, world.town.mail[screen] ? 'thanks' : 'greet')
         react('friend')
       }
       return true
@@ -1374,13 +1585,16 @@ function handleTownAction(action, value) {
       venuePlay.fullKind = ''
       if (item.kind === 'car' || item.kind === 'blocks') {
         venuePlay.toyStep = ((venuePlay.toyStep ?? 0) + 1) % 3
+        playSfx(world.settings, item.kind === 'car' ? 'toy-roll' : 'wood-stack')
         react(item.kind)
         note = item.kind === 'car' ? 'くるまが すすんだよ' : 'つみきを くみかえたよ'
       } else if (item.kind === 'letter') {
+        playSfx(world.settings, 'paper-stamp')
         react('letter')
         note = 'おてがみの スタンプを みよう'
       } else {
         note = useTownObject(world, screen, venuePlay, item)
+        emitVenueCue(venuePlay.lastCue)
         react(item.kind)
       }
       return true
@@ -1389,11 +1603,14 @@ function handleTownAction(action, value) {
       world.town.display[screen] = (world.town.display[screen] ?? []).filter(row => row.id !== value)
       venuePlay.selected = undefined
       venuePlay.fullKind = ''
+      playSfx(world.settings, 'basket-close')
       save()
       return true
     case 'openMail':
       if (world.town.mail[screen]?.id === value) {
         note = 'おてがみを ひらいたよ。ありがとう'
+        playSfx(world.settings, 'mail-deliver')
+        playSocialSfx(world.settings, 'thanks')
         react('letter')
       }
       return true
@@ -1405,11 +1622,13 @@ function handleTownAction(action, value) {
       venuePlay.fullKind = ''
       if (item.kind === 'chair' || item.kind === 'bed') {
         venuePlay.seated = venuePlay.seated === value ? undefined : value
+        playSfx(world.settings, 'seat-sit')
         react('seat')
       } else {
         const props = world.town.props[screen] ?? []
         world.town.props[screen] = [...props.filter(pid => pid !== value), value]
         venuePlay.layout = [...venuePlay.layout.filter(entry => entry !== key), key]
+        playSfx(world.settings, 'wood-place')
         save()
       }
       return true
@@ -1420,12 +1639,14 @@ function handleTownAction(action, value) {
       if (venuePlay.seated === value) venuePlay.seated = undefined
       venuePlay.selected = undefined
       venuePlay.fullKind = ''
+      playSfx(world.settings, 'basket-close')
       save()
       return true
     case 'useTown': {
       const item = townAvailable(world.town, screen).find(row => row.id === value)
       if (item) {
         note = useTownObject(world, screen, venuePlay, item)
+        emitVenueCue(venuePlay.lastCue)
         venuePlay.selected = item.id
         venuePlay.paletteOpen = false
         react(item.kind)
@@ -1439,6 +1660,7 @@ function handleTownAction(action, value) {
         world.town.display[screen] = world.town.display[screen].filter(row => row.id !== value)
         world.town.cargo = world.town.cargo.filter(row => row.id !== value)
         venuePlay.fullKind = ''
+        playSocialSfx(world.settings, 'eat')
         react('eat')
         note = 'ごちそうさま！'
         save()
@@ -1453,6 +1675,7 @@ function handleTownAction(action, value) {
       venuePlay.choice = item.kind
       venuePlay.layout = [...venuePlay.layout.slice(-3), item.kind]
       venuePlay.paletteOpen = false
+      playSocialSfx(world.settings, 'eat')
       react('eat')
       note = 'いただきます！'
       save()
@@ -1464,6 +1687,7 @@ function handleTownAction(action, value) {
         if (!savedProps.includes(value) && savedProps.length >= 4) {
           venuePlay.fullKind = 'props'
           venuePlay.paletteOpen = false
+          playSfx(world.settings, 'gentle-limit')
           note = 'かぐを ひとつ しまうと おけるよ'
           return true
         }
@@ -1473,6 +1697,7 @@ function handleTownAction(action, value) {
         venuePlay.lastPlacedId = placement
         venuePlay.fullKind = ''
         venuePlay.paletteOpen = false
+        playSfx(world.settings, 'wood-place')
         note = 'かぐを おいたよ'
         save()
       }
@@ -1482,6 +1707,7 @@ function handleTownAction(action, value) {
         const [picture, line] = storyPages[venuePlay.book][venuePlay.page]
         venuePlay.storyTouch = !venuePlay.storyTouch
         if (screen === 'theater') venuePlay.layout = [...venuePlay.layout.filter(key => !['seed', 'water', 'flower', 'leaf', 'boat', 'wave'].includes(key)), picture]
+        playSfx(world.settings, 'page-turn')
         speak(world.settings, line)
         react(picture)
       }
@@ -1492,12 +1718,15 @@ function handleTownAction(action, value) {
         const next = storyPages[venuePlay.book]
         venuePlay.page = (venuePlay.page + (action === 'storyPrev' ? next.length - 1 : 1)) % next.length
         venuePlay.storyTouch = false
+        venuePlay.lastCue = { sfx: 'page-turn', motion: 'page', at: Date.now() }
+        playSfx(world.settings, 'page-turn')
         speak(world.settings, next[venuePlay.page][1])
       }
       return true
     case 'storyClose':
       venuePlay.book = null
       venuePlay.storyTouch = false
+      playSfx(world.settings, 'ui-cancel')
       stopVoice()
       return true
     case 'activity': startActivity(value); return true
@@ -1530,10 +1759,14 @@ function handleTownAction(action, value) {
         else if (trial.support === 3) {
           const example = availableAnswers(trial)[0]
           if (example) answerActivity(example)
-        } else speak(world.settings, spokenPromptFor(trial))
+        } else {
+          playSfx(world.settings, 'task-hint')
+          speak(world.settings, spokenPromptFor(trial))
+        }
       }
       return true
     case 'activityExit':
+      playSfx(world.settings, 'ui-cancel')
       exitTrial()
       return true
     case 'backup':

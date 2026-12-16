@@ -22,7 +22,7 @@ export function newVenuePlay() {
   return {
     choice: '', stage: 0, layout: [], tint: 'sage', page: 0, book: null,
     moving: false, ingredientIds: [], blooms: [],
-    paletteOpen: false, lastPlacedId: '', fullKind: ''
+    paletteOpen: false, lastPlacedId: '', fullKind: '', lastCue: null
   }
 }
 
@@ -254,7 +254,7 @@ export function storyPanel(play) {
       ${tool('storyClose', '', icon('close'), 'とじる', 'icon-only')}
     </div>
     <div class="story-stage">
-      ${piece('storyTouch', '', playArt(page[0]), 'えを さわる', 'story-picture')}
+      ${piece('storyTouch', '', playArt(page[0]), 'えを さわる', `story-picture ${play.lastCue?.motion === 'page' ? 'anim-page-settle' : ''}`.trim())}
       ${play.storyTouch ? reactionBubble('sparkle') : ''}
     </div>
     <p class="story-line">${page[1]}</p>
@@ -312,8 +312,15 @@ export function renderTrial(trial, reaction = '') {
   let entries = trial.options
   if (data.kind === 'route' && trial.id !== 'tableSet') entries = entries.filter(value => !trial.chosen.includes(value))
 
+  // A09: Auditory cognitive tasks must NEVER accept answers unless audio stimulus played cleanly
+  const audioBlocked = data.kind === 'audio' && trial.phase !== 'done' && (trial.audioState === 'unavailable' || trial.audioState === 'interrupted')
+  const audioStatusHtml = audioBlocked
+    ? `<div class="audio-guard-notice" role="status"><p>${trial.audioState === 'interrupted' ? 'おとが とちゅうで とまったよ。もういちど きくか、じゆうに あそぼう' : 'いま おとが おやすみ中だよ。おとを オンにするか、じゆうに あそぼう'}</p></div>`
+    : ''
+
   // Zero hint leakage: all options identical until support >= 2, rendered via isolated stimulus registry
-  const choice = trial.phase === 'respond' && !trial.review ? entries.map(key => {
+  const canAnswer = trial.phase === 'respond' && !trial.review && !audioBlocked && (data.kind !== 'audio' || trial.audioState === 'ready')
+  const choice = canAnswer ? entries.map(key => {
     const served = trial.id === 'tableSet' && trial.chosen.includes(key)
     const hint = trial.support >= 2 && availableAnswers(trial).includes(key)
     return piece(
@@ -396,6 +403,7 @@ export function renderTrial(trial, reaction = '') {
     ${context}
     ${data.kind === 'signal' ? `<div class="signal-train ${reaction === 'train' ? 'departing' : ''}">${playArt('train')}</div>` : ''}
     <p class="trial-prompt" aria-live="polite">${prompt}</p>
+    ${audioStatusHtml}
     ${previewTimer}${doneTimer}
     ${ruleCue}
     ${doneCelebrate}
@@ -580,18 +588,20 @@ export function venueScene(place, world, play, trial, heading, react) {
 
   const venueBgKey = 'bg:venue-' + place
   const hasBg = hasBackgroundArt(venueBgKey)
+  const freshCue = play.lastCue && (Date.now() - play.lastCue.at < 900) ? play.lastCue.motion : ''
+  const motionCls = freshCue ? ' motion-' + freshCue : ''
 
-  const stage = `<div class="venue-stage ${hasBg ? 'has-bg-art ' : ''}${play.moving ? 'moving ' : ''}${react ? 'reacting reacting-' + react : ''}">
+  const stage = `<div class="venue-stage ${hasBg ? 'has-bg-art ' : ''}${play.moving ? 'moving ' : ''}${react ? 'reacting reacting-' + react : ''}${motionCls}">
     ${renderBackgroundLayer(venueBgKey, '')}
     ${stageHeader ? `<div class="stage-meta">${stageHeader}</div>` : ''}
     <div class="venue-prop" aria-hidden="true">${playArt(venue.emblem)}</div>
-    <div class="venue-host">
+    <div class="venue-host stage-animal-alive">
       ${react ? reactionBubble(react) : ''}
       ${piece('hostPlay', '', hostArt + hostOverlay, animals[venue.host])}
     </div>
     ${centerStageHtml}
     ${place === 'clothes' || place === 'theater'
-      ? `<div class="venue-player">${react && place === 'clothes' ? reactionBubble('sparkle') : ''}${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: Boolean(react), fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div>`
+      ? `<div class="venue-player stage-animal-alive">${react && place === 'clothes' ? reactionBubble('sparkle') : ''}${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: Boolean(react), fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div>`
       : ''}
     ${worldDisplay(world, place, play)}
   </div>`
