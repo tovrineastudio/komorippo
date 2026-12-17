@@ -1,6 +1,6 @@
 # こもりっぽ ～ちいさなどうぶつの街～（Komorippo） アニメーション・演出仕様書（ANIMATION_SPEC）
 
-- **対象バージョン**: Ver.0.3.0-alpha.1（ビルドID: `802df13e420c` / 音響・アニメーション・演出 総合整備 Ver.2.0）
+- **対象バージョン**: Ver.0.3.0-alpha.2（ビルドID: `3a02c7e4b91d` / Ver.0.3 α 独立QA最終修正反映）
 - **制作元**: Tovrinea Studio
 - **実装モジュール**: `presentation-director.js`, `style.css`, `game.js`, `venue-play.js`, `venue-view.js`
 
@@ -48,7 +48,7 @@
 | 10. ほけんしつ（`care`） | `cozy` | おみず `.motion-ripple`, 毛布/ブラシ `.motion-sway` | `home` BGM, `water-pour`, `blanket-tuck`, `brush-soft`, `social-rest` |
 | 11. 音楽堂（`music`） | `music` | 楽器鳴動 `.motion-ring` | **`silent` BGM**（演奏保護）, `playInstrument`, `social-happy` |
 | 12. 駅（`station`） | `warm` | 汽車出発移動・到着 | `town` BGM, `train-whistle`, `train-chug` |
-| 13. 公園（`park`） | `nature` | 砂場 `.motion-settle`, すべり台 `.motion-glide`, 池 `.motion-ripple` | `nature` BGM, `outdoor-park`, `sandbox-pat`, `slide-whoosh`, `water-ripple` |
+| 13. 公園（`park`） | `nature` | 芝生接地4遊具のその場反応：砂場砂型 `.motion-settle`、すべり台滑走 `.motion-glide` (`park-slide-glide`)、池波紋 `.motion-ripple` (`park-pond-ripple`)、ベンチ着席 `.motion-settle` | `nature` BGM, `outdoor-park`, `sandbox-pat`, `slide-whoosh`, `water-ripple`, `wood-place` |
 | 14. 図書館（`library`） | `quiet` | 絵本ページめくり `.anim-page-settle` | `quiet` BGM, `indoor-quiet`, `page-turn`, 読み上げ音声 |
 | 15. 劇場（`theater`） | `quiet` | 幕開閉 `.motion-curtain`, 絵本連動 | `quiet` BGM, `curtain-swish`, `page-turn`, `social-happy` |
 | おしまい画面（`end`） | `ending` | 夕暮れ温感光彩 `.is-ending-mode` | `ending` カデンツ（非ループ）, `ending-chime` |

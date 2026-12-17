@@ -1,5 +1,5 @@
-import { palette } from './catalog.js?build=802df13e420c'
-import { renderUiIconFrame, renderReactionFrame } from './assets-registry.js?build=802df13e420c'
+import { palette } from './catalog.js?build=3a02c7e4b91d'
+import { renderUiIconFrame, renderReactionFrame } from './assets-registry.js?build=3a02c7e4b91d'
 
 function svg(body, box = '0 0 120 100') {
   return `<svg viewBox="${box}" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${body}</svg>`

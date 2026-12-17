@@ -11,7 +11,7 @@ import {
   REGISTERED_WORLD_ASSETS,
   REGISTERED_STIMULUS_ASSETS,
   PWA_ASSET_URLS,
-} from './assets-manifest.js?build=802df13e420c'
+} from './assets-manifest.js?build=3a02c7e4b91d'
 
 export { ASSETS_REVISION, ASSET_LEDGER, PWA_ASSET_URLS }
 
@@ -337,32 +337,32 @@ export function renderReactionFrame(kind, fallbackSvg, extraClass = '') {
   return `<span class="${cls}" data-asset-domain="ui" data-asset-key="${key}"${resolvedAttr} data-anchor="center">${media}</span>`
 }
 
-// Distinct subject pictogram for each of the 24 cognitive tasks (non-leaking)
+// Distinct subject pictogram for each of the 24 cognitive tasks (strictly non-leaking: never matches any task option/answer)
 export const ACTIVITY_ICON_KEYS = {
   parcel: 'letter',
-  postSort: 'star',
-  toysSort: 'car',
+  postSort: 'squirrel',
+  toysSort: 'round',
   toysSwitch: 'blocks',
-  toyPattern: 'triangle',
-  farmSize: 'carrot',
-  farmCount: 'apple',
-  farmFind: 'seed',
+  toyPattern: 'cat',
+  farmSize: 'sun',
+  farmCount: 'pot',
+  farmFind: 'rabbit',
   tableSet: 'plate',
-  cookingPlan: 'stove',
-  orderUpdate: 'donut',
-  breadCount: 'bun',
+  cookingPlan: 'pot',
+  orderUpdate: 'rabbit',
+  breadCount: 'plate',
   stationSignal: 'train',
-  clothesRain: 'raincoat',
-  flowerCount: 'flower',
-  flowerSize: 'pot',
-  careClues: 'blanket',
-  careThirst: 'water',
-  soundPair: 'bells',
-  soundOne: 'chime',
+  clothesRain: 'hat',
+  flowerCount: 'pot',
+  flowerSize: 'sun',
+  careClues: 'rabbit',
+  careThirst: 'sun',
+  soundPair: 'star',
+  soundOne: 'heart',
   storyOrder: 'book',
-  storyRecall: 'boat',
+  storyRecall: 'owl',
   theaterFriend: 'curtain',
-  stagePlan: 'wave',
+  stagePlan: 'sun',
 }
 
 export function activityIconKey(taskId) {

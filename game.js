@@ -1,19 +1,19 @@
-import { districts, venues, storyPages, household, OUTFIT_COLORS } from './town.js?build=802df13e420c'
-import { activities, domains, beginTrial, proceedTrial, tryTrial, recordTrial, availableAnswers, showReview, sortingPrompt } from './activities.js?build=802df13e420c'
-import { districtFor, townAvailable } from './town-state.js?build=802df13e420c'
-import { venueScene, newVenuePlay, renderTrial, taskMenu, storyPanel, townPalette, worldDisplay, playArt, reactionBubble } from './venue-view.js?build=802df13e420c'
-import { freeAction, useTownObject } from './venue-play.js?build=802df13e420c'
-import { animals, breads, furniture, palette, colorNames, places, recipes, shapes } from './catalog.js?build=802df13e420c'
-import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from './world.js?build=802df13e420c'
-import { newOrder, giveBread, visibleOptions } from './challenge.js?build=802df13e420c'
+import { districts, venues, storyPages, household, OUTFIT_COLORS } from './town.js?build=3a02c7e4b91d'
+import { activities, domains, beginTrial, proceedTrial, tryTrial, recordTrial, availableAnswers, showReview, sortingPrompt } from './activities.js?build=3a02c7e4b91d'
+import { districtFor, townAvailable } from './town-state.js?build=3a02c7e4b91d'
+import { venueScene, newVenuePlay, renderTrial, taskMenu, storyPanel, townPalette, worldDisplay, playArt, reactionBubble } from './venue-view.js?build=3a02c7e4b91d'
+import { freeAction, useTownObject } from './venue-play.js?build=3a02c7e4b91d'
+import { animals, breads, furniture, palette, colorNames, places, recipes, shapes } from './catalog.js?build=3a02c7e4b91d'
+import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from './world.js?build=3a02c7e4b91d'
+import { newOrder, giveBread, visibleOptions } from './challenge.js?build=3a02c7e4b91d'
 import {
   unlockAudio, music, effect, speak, stopVoice,
   playInstrument, playStimulus, clearStimulusWindow,
   playSfx, playSocialSfx, setAudioScene, suspendAudio, resumeAudio,
   audioReady, onVoiceState,
-} from './audio.js?build=802df13e420c'
-import { computePresentationState, applyPresentationDOM } from './presentation-director.js?build=802df13e420c'
-import { icon, animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=802df13e420c'
+} from './audio.js?build=3a02c7e4b91d'
+import { computePresentationState, applyPresentationDOM } from './presentation-director.js?build=3a02c7e4b91d'
+import { icon, animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=3a02c7e4b91d'
 import {
   renderAssetFrame,
   renderStimulusFrame,
@@ -26,9 +26,9 @@ import {
   renderPartFrame,
   renderBreadFrame,
   installAssetErrorFallback,
-} from './assets-registry.js?build=802df13e420c'
+} from './assets-registry.js?build=3a02c7e4b91d'
 
-const buildInformation = '<p class="build-information">こもりっぽ ～ちいさなどうぶつの街～（Komorippo） · Tovrinea Studio · Ver. 0.3.0-alpha.1 · ビルド 802df13e420c · <time datetime="2026-12-14T00:49:52.087Z">2026-12-14T00:49:52.087Z</time></p>'
+const buildInformation = '<p class="build-information">こもりっぽ ～ちいさなどうぶつの街～（Komorippo） · Tovrinea Studio · Ver. 0.3.0-alpha.2 · ビルド 3a02c7e4b91d · <time datetime="2026-12-16T23:59:00.000Z">2026-12-16T23:59:00.000Z</time></p>'
 const developerBuild = 'production' === 'development'
 const saveKey = developerBuild ? SAVE_KEY + '.developer' : SAVE_KEY
 const app = document.querySelector('#app')
@@ -374,7 +374,7 @@ function homeScene() {
   const active = world.objects.filter(item => item.slot !== null)
   const seat = active.find(item => item.id === world.seated)
   const table = active.find(item => item.kind === 'table')
-  const coords = [[18, 67], [44, 68], [76, 49], [77, 81]]
+  const coords = [[17, 88], [40, 91], [65, 78], [83, 86]]
   const position = (slot, dx = 0, dy = 0) => `left:${coords[slot][0] + dx}%;top:${coords[slot][1] + dy}%`
   const heldObj = pickedFurniture ? world.objects.find(o => o.id === pickedFurniture) : null
   const food = [{ id: 'basic', kind: 'bun', baked: false }, ...world.food]
@@ -395,23 +395,23 @@ function homeScene() {
         ? `<span class="slot-art">${renderFurnitureFrame(item.kind, item.tint, item.parts, furnitureArt(item.kind, item.tint, item.parts), partArt)}${isSwap ? `<span class="slot-action-badge swap-badge" aria-hidden="true">${icon('swap')}</span>` : ''}</span>`
         : `<span class="slot-drop-cue" aria-hidden="true">${icon('drop')}</span>`
       const label = isSwap ? `${furniture[item.kind]}と いれかえる` : `ここに おく ${slot + 1}`
-      return `<div class="home-slot target ${isSwap ? 'is-swap' : 'is-empty-target'}" style="${position(slot)}" data-drop="home" data-value="${slot}">
+      return `<div class="home-slot target ${item ? 'has-furniture ' : ''}${isSwap ? 'is-swap' : 'is-empty-target'}" style="${position(slot)}" data-slot="${slot}" data-drop="home" data-value="${slot}">
         ${button('place', label, slotArt, 'token destination' + (isSelf ? ' is-self' : ''), String(slot))}
       </div>`
     }
-    return `<div class="home-slot ${isFreshSettle('home-' + slot) ? 'just-settled' : ''}" style="${position(slot)}" data-drop="home" data-value="${slot}">
+    return `<div class="home-slot ${item ? 'has-furniture ' : ''}${isFreshSettle('home-' + slot) ? 'just-settled' : ''}" style="${position(slot)}" data-slot="${slot}" data-drop="home" data-value="${slot}">
       ${item ? objectButton(item, 'homeItem', 'on-floor')
         : button('place', `あいている ばしょ ${slot + 1}`, `<span class="slot-vacant-dot" aria-hidden="true">${icon('drop')}</span>`, 'token vacant', String(slot))}
     </div>`
   }).join('')
 
-  const npc = `<div class="home-friend stage-animal-alive ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -14) : 'left:58%;top:43%'}">
+  const npc = `<div class="home-friend stage-animal-alive ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -7) : 'left:53%;top:81%'}">
     ${reaction === 'eat' || reaction === 'friend' ? reactionBubble(reaction) : ''}
     ${button('friend', 'ねこさん', renderAnimalFrame('cat', { happy: reaction === 'eat' || reaction === 'friend', fallbackSvg: animalArt('cat') }), 'token ' + (reaction === 'eat' ? 'nibble' : reaction === 'friend' ? 'wave' : ''))}
   </div>`
 
   const plateHtml = table && (world.plate || pickedFood)
-    ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''} ${isFreshSettle('home-plate') ? 'just-settled' : ''}" style="${position(table.slot, 0, -9)}">
+    ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''} ${isFreshSettle('home-plate') ? 'just-settled' : ''}" style="${position(table.slot, 0, -14)}">
       ${button('plate', pickedFood ? 'テーブルに おく' : 'パンのおさら',
         world.plate ? renderBreadFrame(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping, breadArt(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping)) : icon('drop'),
         'token plate-button ' + (pickedFood ? 'destination' : ''))}

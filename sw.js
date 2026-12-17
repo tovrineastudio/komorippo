@@ -1,9 +1,9 @@
 importScripts('./sw-assets.js')
 
 const PREFIX = 'little-woodland-'
-const BUILD = '802df13e420c'
+const BUILD = '3a02c7e4b91d'
 const ASSETS_REVISION = self.LW_ASSETS_REVISION || '00000000'
-const CACHE = PREFIX + BUILD + '-' + ASSETS_REVISION + '-p2'
+const CACHE = PREFIX + BUILD + '-' + ASSETS_REVISION
 const scope = self.registration.scope
 const shell = new URL('./index.html?build=' + BUILD,scope).href
 const assets = new Set([

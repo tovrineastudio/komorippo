@@ -1,7 +1,7 @@
-import { palette } from './catalog.js?build=802df13e420c'
-import { venues, townItems, OUTFIT_COLORS } from './town.js?build=802df13e420c'
-import { carryTown, showTownItem, deliverTown } from './town-state.js?build=802df13e420c'
-import { playInstrument } from './audio.js?build=802df13e420c'
+import { palette } from './catalog.js?build=3a02c7e4b91d'
+import { venues, townItems, OUTFIT_COLORS } from './town.js?build=3a02c7e4b91d'
+import { carryTown, showTownItem, deliverTown } from './town-state.js?build=3a02c7e4b91d'
+import { playInstrument } from './audio.js?build=3a02c7e4b91d'
 
 function setCue(play, sfx, social = '', motion = '') {
   play.lastCue = { sfx, social, motion, at: Date.now() }
@@ -193,7 +193,7 @@ export function freeAction(world, place, play, key, makeId) {
       play.choice = key
       if (key === 'sandbox') {
         const props = play.layout.filter(entry => entry.startsWith('prop-'))
-        const shapes = play.layout.filter(entry => !entry.startsWith('prop-')).slice(-3)
+        const shapes = play.layout.filter(entry => ['round','square','star'].includes(entry)).slice(-3)
         play.layout = [...props, ...shapes, ['round','square','star'][play.stage++ % 3]]
         setCue(play, 'sandbox-pat', '', 'settle')
       } else if (key === 'slide') {
@@ -201,7 +201,7 @@ export function freeAction(world, place, play, key, makeId) {
         setCue(play, 'slide-whoosh', 'happy', 'glide')
       } else if (key === 'bench') {
         play.layout = [...play.layout.filter(entry => entry.startsWith('prop-')), 'together']
-        setCue(play, 'wood-place', 'rest')
+        setCue(play, 'wood-place', 'rest', 'settle')
       } else if (key === 'wave') {
         setCue(play, 'water-ripple', '', 'ripple')
       }

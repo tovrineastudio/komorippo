@@ -795,12 +795,34 @@ button.building:active svg, button.building:active .asset-img { transform: trans
   pointer-events: none;
 }
 
-.home-slot, .home-friend, .table-plate { position: absolute; transform: translate(-50%, -50%); }
+.room-stage.has-bg-art .rug { display: none; }
+
+.home-slot, .home-friend, .table-plate { position: absolute; transform: translate(-50%, -100%); }
 .home-slot {
   z-index: 20;
-  width: clamp(88px, min(16cqw, 26cqh), 160px);
-  height: clamp(84px, min(14cqw, 24cqh), 146px);
+  width: clamp(88px, min(16cqw, 26cqh), 156px);
+  height: clamp(84px, min(14cqw, 24cqh), 140px);
 }
+.home-slot[data-slot="2"] { z-index: 22; }
+.home-slot[data-slot="0"] { z-index: 24; }
+.home-slot[data-slot="3"] { z-index: 25; }
+.home-slot[data-slot="1"] { z-index: 26; }
+.home-slot.has-furniture::after,
+.home-friend::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 78%;
+  height: 16%;
+  min-height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #3b261642 0%, #3b261616 56%, transparent 76%);
+  pointer-events: none;
+  z-index: -1;
+}
+.home-friend.sitting::after { opacity: .28; }
 .home-slot .token, .home-friend .token, .table-plate .token {
   width: 100%;
   height: 100%;
@@ -847,7 +869,7 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 
 /* Magnetic Snap Hover State */
 .is-snap-hover {
-  transform: translate(-50%, -50%) scale(1.07);
+  transform: translate(-50%, -100%) scale(1.06);
 }
 .assembly-cell.is-snap-hover { transform: scale(1.07); }
 .is-snap-hover .token,
@@ -859,10 +881,10 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 
 .home-friend {
   z-index: 40;
-  width: clamp(72px, min(12cqw, 21cqh), 124px);
+  width: clamp(72px, min(12cqw, 21cqh), 122px);
   aspect-ratio: 120 / 100;
 }
-.home-friend.sitting { transform: translate(-50%, -50%) scaleY(.85); }
+.home-friend.sitting { transform: translate(-50%, -100%) scaleY(.9); transform-origin: center bottom; }
 .table-plate { z-index: 50; width: clamp(60px, 8.5cqw, 92px); height: clamp(56px, 9cqh, 76px); }
 .table-plate .plate-button {
   border-radius: 50%;
@@ -876,10 +898,25 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 .merchant {
   position: absolute;
   z-index: 40;
-  width: clamp(88px, min(16cqw, 28cqh), 160px);
+  width: clamp(88px, min(16cqw, 28cqh), 156px);
   aspect-ratio: 120 / 100;
-  top: 32%;
-  left: 7%;
+  top: auto;
+  bottom: 15%;
+  left: 6%;
+}
+.merchant::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 72%;
+  height: 15%;
+  min-height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #3b261640 0%, #3b261614 55%, transparent 76%);
+  pointer-events: none;
+  z-index: -1;
 }
 .merchant .token { background: none; border: 0; box-shadow: none; width: 100%; height: 100%; }
 
@@ -1171,18 +1208,38 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 .venue-host {
   position: absolute;
   z-index: 40;
-  top: 26%;
+  top: auto;
+  bottom: 13%;
   left: 6%;
-  width: clamp(86px, min(18cqw, 34cqh), 176px);
+  width: clamp(86px, min(18cqw, 32cqh), 168px);
   aspect-ratio: 120 / 100;
 }
 .venue-player {
   position: absolute;
   z-index: 40;
-  top: 28%;
+  top: auto;
+  bottom: 13%;
   right: 7%;
-  width: clamp(80px, min(16cqw, 32cqh), 160px);
+  width: clamp(80px, min(16cqw, 30cqh), 156px);
   aspect-ratio: 120 / 100;
+}
+.venue-clothes .venue-host { left: 13%; bottom: 13%; }
+.venue-clothes .venue-player { right: 13%; bottom: 13%; }
+.venue-park .venue-host { left: 9%; bottom: 16%; }
+.venue-host::after,
+.venue-player::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 72%;
+  height: 15%;
+  min-height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #3b261642 0%, #3b261614 55%, transparent 76%);
+  pointer-events: none;
+  z-index: -1;
 }
 .venue-host .play-piece, .venue-result .play-piece {
   border: 0;
@@ -1280,38 +1337,131 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 .stage-book .asset-frame { width: 76%; height: 66%; }
 .stage-book.is-active { border-color: var(--green); border-width: 3px; background: var(--green-soft); }
 
-/* Park Dedicated Outdoor Play Zones */
+/* Park Spatially Integrated Lawn Attractions (K03-03) */
 .park-zones {
   position: absolute;
   z-index: 25;
-  left: 24%;
-  right: 6%;
-  top: 10%;
-  bottom: 26%;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(72px, 1fr));
-  align-items: center;
-  justify-items: center;
-  gap: clamp(8px, 1.5vw, 18px);
+  inset: 0;
+  pointer-events: none;
 }
 .park-zone {
-  width: 100%;
-  max-width: 136px;
-  height: clamp(78px, 24cqh, 120px);
-  background: #f9f0d0c9;
-  border: 2px solid #8fa372;
-  border-radius: 18px;
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  width: clamp(98px, min(18cqw, 30cqh), 164px);
+  height: clamp(88px, min(16cqw, 26cqh), 142px);
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: none;
+  overflow: visible;
 }
-.park-zone .asset-frame { width: 72%; height: 64%; }
-.park-zone.is-active { border-color: var(--green); border-width: 3px; background: var(--green-soft); }
-.park-play-items {
-  grid-column: 1 / -1;
+.park-zone::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: 82%;
+  height: 22%;
+  min-height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #2d442348 0%, #2d44231c 58%, transparent 78%);
+  pointer-events: none;
+  z-index: 0;
+  transition: box-shadow .22s ease, background .22s ease;
+}
+.park-zone > .asset-frame {
+  position: relative;
+  z-index: 1;
+  width: 92%;
+  height: 88%;
+  filter: drop-shadow(0 3px 3px #283f1e36);
+}
+.park-zone > span:last-child:not(.asset-frame):not(.park-zone-fx) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.park-zone.is-active::before {
+  background: radial-gradient(ellipse at center, #78b36a66 0%, #f5e6a455 58%, transparent 80%);
+  box-shadow: 0 0 0 3px #6da56266;
+}
+.park-zone.is-active > .asset-frame {
+  filter: drop-shadow(0 4px 8px #3f6e3c48);
+}
+.park-zone:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* Spatial grounding on bg_venue_park.webp green lawn & path edge */
+.park-slide   { left: 30%; bottom: 32%; z-index: 26; width: clamp(106px, min(19cqw, 32cqh), 174px); height: clamp(96px, min(17cqw, 28cqh), 152px); }
+.park-sandbox { left: 47%; bottom: 16%; z-index: 28; width: clamp(108px, min(19cqw, 30cqh), 172px); height: clamp(86px, min(15cqw, 24cqh), 134px); }
+.park-pond    { left: 66%; bottom: 31%; z-index: 26; width: clamp(104px, min(18cqw, 28cqh), 166px); height: clamp(84px, min(15cqw, 24cqh), 132px); }
+.park-bench   { left: 82%; bottom: 16%; z-index: 28; width: clamp(98px, min(17cqw, 27cqh), 156px); height: clamp(86px, min(15cqw, 24cqh), 134px); }
+
+/* In-place causal feedback overlays anchored right onto each park attraction */
+.park-zone-fx {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 52px;
 }
-.park-play-items .asset-frame { width: 56px; height: 48px; }
+.park-zone-fx.fx-slide {
+  left: 10%;
+  bottom: 18%;
+  width: 52%;
+  height: 56%;
+}
+.park-zone-fx.fx-slide .asset-frame { width: 100%; height: 100%; }
+.park-zone-fx.fx-sandbox {
+  left: 16%;
+  right: 16%;
+  bottom: 28%;
+  height: 40%;
+  gap: 2px;
+}
+.park-zone-fx.fx-sandbox .sand-mold {
+  display: inline-flex;
+  width: clamp(22px, 4.2cqw, 36px);
+  height: clamp(22px, 4.2cqw, 36px);
+}
+.park-zone-fx.fx-sandbox .sand-mold .asset-frame { width: 100%; height: 100%; }
+.park-zone-fx.fx-pond {
+  inset: 14% 12% 18%;
+}
+.park-zone-fx.fx-pond .pond-ring {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 54%;
+  height: 46%;
+  border-radius: 50%;
+  border: 2.5px solid #e8f7fbcc;
+  box-shadow: 0 0 6px #7bc5d866;
+  transform: translate(-50%, -50%) scale(.75);
+  opacity: .72;
+}
+.park-zone-fx.fx-pond .pond-ring.r2 {
+  width: 78%;
+  height: 66%;
+  border-width: 2px;
+  opacity: .42;
+}
+.park-zone-fx.fx-bench {
+  left: 18%;
+  right: 18%;
+  bottom: 28%;
+  height: 58%;
+}
+.park-zone-fx.fx-bench .asset-frame { width: 100%; height: 100%; }
+.park-zone .reaction-bubble { top: -18px; right: 2px; }
 
 /* Theater 3-Depth Stage */
 .theater-box {
@@ -2047,6 +2197,9 @@ button.building:active svg, button.building:active .asset-img { transform: trans
   background: #def0c588 !important;
   transform: scale(1.04);
 }
+#app.is-dragging .home-slot.is-snap-hover {
+  transform: translate(-50%, -100%) scale(1.06);
+}
 
 /* Attention & Ambient Stimulus Suppression during Tasks or Voice Instructions (Section 6 / D11 & Ver.2.0 Presentation Director) */
 #app.is-focused-task .smoke,
@@ -2143,6 +2296,19 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 .motion-glide .venue-result .asset-frame {
   animation: smooth-glide 320ms cubic-bezier(.22, .9, .32, 1) 1;
 }
+.motion-glide .park-slide .fx-slide {
+  animation: park-slide-glide 420ms cubic-bezier(.2, .88, .32, 1) 1;
+}
+@keyframes park-slide-glide {
+  0% { transform: translate(34%, -46%) scale(.92); opacity: .75; }
+  75% { transform: translate(-2%, 2%) scale(1.03); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+.motion-settle .park-sandbox .sand-mold.is-newest,
+.motion-settle .park-bench .fx-bench {
+  transform-origin: center bottom;
+  animation: toy-settle 280ms cubic-bezier(.2, 1.15, .35, 1) 1;
+}
 @keyframes smooth-glide {
   0% { transform: translateX(-10px) scale(.97); }
   100% { transform: translateX(0) scale(1); }
@@ -2150,6 +2316,20 @@ button.building:active svg, button.building:active .asset-img { transform: trans
 .motion-ripple .venue-result .asset-frame {
   transform-origin: center center;
   animation: water-bob 360ms ease-in-out 1;
+}
+.motion-ripple .park-pond > .asset-frame {
+  transform-origin: center center;
+  animation: water-bob 360ms ease-in-out 1;
+}
+.motion-ripple .park-pond .fx-pond .pond-ring {
+  animation: park-pond-ripple 650ms ease-out 1;
+}
+.motion-ripple .park-pond .fx-pond .pond-ring.r2 {
+  animation-delay: 140ms;
+}
+@keyframes park-pond-ripple {
+  0% { transform: translate(-50%, -50%) scale(.42); opacity: .95; }
+  100% { transform: translate(-50%, -50%) scale(1.18); opacity: .15; }
 }
 @keyframes water-bob {
   0%, 100% { transform: translateY(0) scale(1); }
@@ -2306,7 +2486,8 @@ button.building:active svg, button.building:active .asset-img { transform: trans
   .activity-chip { min-width: 56px; min-height: 54px; }
   .activity-thumb { width: 38px; height: 34px; }
   .venue-host .play-piece > svg, .venue-host .play-piece > .asset-frame { width: 100%; height: 100%; }
-  .stage-instrument > .asset-frame, .stage-book > .asset-frame, .park-zone > .asset-frame { width: 76%; height: 70%; }
+  .stage-instrument > .asset-frame, .stage-book > .asset-frame { width: 76%; height: 70%; }
+  .park-zone > .asset-frame { width: 92%; height: 88%; }
   .trial-option > .asset-frame { width: 70px; height: 62px; }
   .token { width: 58px; height: 56px; flex: 0 0 58px; }
   .paint { width: 48px; height: 48px; }
@@ -2318,7 +2499,7 @@ button.building:active svg, button.building:active .asset-img { transform: trans
   .lamp-button { width: 48px; height: 48px; padding: 7px; }
   .home-shared { left: 22%; right: 18%; }
   .bread-shelf { width: 66%; right: 3%; top: 10%; padding: 6px; gap: 5px; }
-  .merchant { left: 3%; top: 38%; width: 78px; }
+  .merchant { left: 3%; top: auto; bottom: 16%; width: 78px; }
   .bakery-oven { top: 48%; left: 24%; width: 66px; }
   .bread-tray { left: 42%; right: 3%; bottom: 10%; }
   .models { width: 64%; right: 3%; gap: 6px; }
@@ -2326,11 +2507,17 @@ button.building:active svg, button.building:active .asset-img { transform: trans
   .assembly { width: 90%; gap: 10px; }
   .assembly-cell { width: 82px; height: 78px; }
 
-  .venue-host { left: 3%; width: 78px; }
-  .venue-player { right: 3%; width: 74px; }
+  .venue-host { left: 3%; bottom: 12%; width: 78px; }
+  .venue-player { right: 3%; bottom: 12%; width: 74px; }
+  .venue-clothes .venue-host { left: 8%; bottom: 12%; }
+  .venue-clothes .venue-player { right: 8%; bottom: 12%; }
+  .venue-park .venue-host { left: 4%; bottom: 14%; width: 70px; }
   .venue-result { left: 24%; right: 10%; }
-  .park-zones { left: 24%; right: 4%; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .park-zone { height: 70px; }
+  .park-zone { width: 88px; height: 78px; }
+  .park-slide   { left: 31%; bottom: 34%; width: 94px; height: 84px; }
+  .park-sandbox { left: 46%; bottom: 14%; width: 94px; height: 76px; }
+  .park-pond    { left: 68%; bottom: 33%; width: 90px; height: 76px; }
+  .park-bench   { left: 81%; bottom: 14%; width: 86px; height: 76px; }
   .theater-box { left: 24%; right: 22%; }
   .music-bench { left: 24%; right: 4%; gap: 8px; }
   .stage-instrument { width: 76px; height: 76px; }

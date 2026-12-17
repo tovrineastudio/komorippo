@@ -1,5 +1,5 @@
-import { breads, furniture, palette,                                                                           } from './catalog.js?build=802df13e420c'
-import { newTown, decodeTown,                } from './town-state.js?build=802df13e420c'
+import { breads, furniture, palette,                                                                           } from './catalog.js?build=3a02c7e4b91d'
+import { newTown, decodeTown,                } from './town-state.js?build=3a02c7e4b91d'
 
 
 
