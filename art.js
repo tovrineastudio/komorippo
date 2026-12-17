@@ -1,5 +1,5 @@
-import { palette } from './catalog.js?build=3a02c7e4b91d'
-import { renderUiIconFrame, renderReactionFrame } from './assets-registry.js?build=3a02c7e4b91d'
+import { palette } from './catalog.js?build=7f42b9c8e1d5'
+import { renderUiIconFrame, renderReactionFrame } from './assets-registry.js?build=7f42b9c8e1d5'
 
 function svg(body, box = '0 0 120 100') {
   return `<svg viewBox="${box}" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${body}</svg>`
@@ -103,53 +103,52 @@ export function flowers() {
   return svg('<g fill="none" stroke="#55745a" stroke-width="4" stroke-linecap="round"><path d="M43 84 37 46m19 40 6-52m1 54 23-34"/><path d="m42 70-11-6m28 6 16-8m-12 19-11-10"/></g><g stroke="#a46b60" stroke-width="1.8"><circle cx="36" cy="43" r="12" fill="#e7a396"/><circle cx="63" cy="34" r="14" fill="#f7e5c0"/><circle cx="88" cy="52" r="11" fill="#e9ad81"/></g><g fill="#ce9458"><circle cx="36" cy="43" r="4"/><circle cx="63" cy="34" r="4"/><circle cx="88" cy="52" r="4"/></g>')
 }
 
-// 1-function-1-icon UI iconography (disambiguated from legacy shared 'bowl' icon)
+// 1-function-1-icon UI iconography (chunky rounded wooden-toy style matching concept art)
 const icons = {
-  play:'<path d="m9 5 13 8-13 8Z" fill="currentColor"/>',
-  back:'<path d="m15 5-8 8 8 8m-8-8h15"/>',
-  basket:'<path d="M5 12h20l-3 11H8ZM10 12l5-7 5 7M12 15l1 5m5-5-1 5"/>',
-  tray:'<path d="M4 16h22l-3 5H7Z"/><path d="M9 13q0-5 6-5t6 5"/>',
-  oven:'<rect x="6" y="6" width="18" height="17" rx="3"/><rect x="9" y="12" width="12" height="8" rx="2"/><path d="M10 9h1m7 0h2"/>',
-  order:'<path d="M8 4h14v20l-4-2-3 2-3-2-4 2Z"/><path d="M12 9h6m-6 5h6m-6 4h3"/>',
-  hint:'<path d="M11 18v-3a7 7 0 1 1 8 0v3m-8 3h8m-6 3h4"/>',
-  check:'<path d="m6 14 6 6L24 8"/>',
-  stop:'<path d="M7 6h13v18H7zM16 15h1m3-8 5 2v13l-5 2"/>',
-  adult:'<circle cx="15" cy="9" r="4"/><path d="M6 24v-3a9 9 0 0 1 18 0v3"/>',
-  lamp:'<path d="M9 5h12l4 11H5Zm6 11v8m-6 0h12"/>',
-  window:'<rect x="5" y="5" width="20" height="19" rx="2"/><path d="M15 5v19M5 14h20"/>',
-  bag:'<path d="M7 11h16l2 13H5Zm4 0V8a4 4 0 0 1 8 0v3"/>',
-  feed:'<path d="M5 15h20q-2 8-10 8T5 15Zm8-3V6m5 6 2-4"/>',
-  bench:'<path d="M5 9h20v9H5zm0 4h20M3 18h24M7 18v7m16-7v7"/>',
-  close:'<path d="m8 8 14 14m0-14L8 22"/>',
-  moon:'<path d="M21 21A10 10 0 0 1 12 4a9 9 0 0 0 12 12Z"/>',
-  // New distinct toddler-clear action icons
-  undo:'<path d="M10 7 5 12l5 5"/><path d="M6 12h11a6 6 0 1 1 0 11h-4"/>',
-  clear:'<rect x="6" y="13" width="18" height="11" rx="2"/><path d="M15 4v10m-4-4 4 4 4-4"/>',
-  speaker:'<path d="M5 11h5l6-5v16l-6-5H5Z" fill="currentColor" opacity=".2"/><path d="M5 11h5l6-5v16l-6-5H5Z"/><path d="M20 10a5 5 0 0 1 0 8M23 7a9 9 0 0 1 0 14"/>',
-  eye:'<path d="M3 14q12-10 24 0-12 10-24 0Z"/><circle cx="15" cy="14" r="3.5" fill="currentColor"/>',
-  hand:'<path d="M10 14V7a1.5 1.5 0 0 1 3 0v5m0-6a1.5 1.5 0 0 1 3 0v6m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5c0 4-3 7-7 7h-2c-3 0-6-2.5-6-6v-3a1.5 1.5 0 0 1 3 0"/>',
-  swap:'<path d="M6 10h16m-4-4 4 4-4 4M24 18H8m4-4-4 4 4 4"/>',
-  drop:'<path d="M15 5v15m-6-6 6 6 6-6"/><path d="M7 23h16"/>',
-  star:'<path d="M15 4l3.2 6.6 7.3 1-5.3 5.1 1.3 7.3L15 20.5 8.5 24l1.3-7.3-5.3-5.1 7.3-1Z" fill="currentColor" opacity=".25"/><path d="M15 4l3.2 6.6 7.3 1-5.3 5.1 1.3 7.3L15 20.5 8.5 24l1.3-7.3-5.3-5.1 7.3-1Z"/>',
-  store:'<path d="M6 14h18l-2 9H8Z"/><path d="M15 4v9m-3.5-3.5L15 13l3.5-3.5"/>',
-  pin:'<circle cx="15" cy="14" r="8" fill="currentColor" opacity=".2"/><path d="m11 14 3 3 5-6"/>',
-  blocks:'<rect x="5" y="14" width="9" height="9" rx="1.5"/><rect x="16" y="14" width="9" height="9" rx="1.5"/><rect x="10.5" y="5" width="9" height="9" rx="1.5"/>'
+  play:'<path d="M9 5.5 23 14 9 22.5Z" fill="currentColor" stroke="currentColor" stroke-width="2.4"/>',
+  back:'<path d="M14.5 6.5 6.5 14l8 7.5M8 14h15.5" stroke-width="3.2"/>',
+  basket:'<path d="M5.5 12.5h19l-2.6 10.5H8.1Z" fill="currentColor" opacity=".24"/><path d="M5.5 12.5h19l-2.6 10.5H8.1ZM10 12.5l5-7 5 7M12 16l.8 4.2m5.2-4.2-.8 4.2"/>',
+  tray:'<path d="M4.5 17h21l-2.8 5H7.3Z" fill="currentColor" opacity=".26"/><path d="M4.5 17h21l-2.8 5H7.3Z"/><path d="M9 14q0-5.5 6-5.5t6 5.5"/>',
+  oven:'<rect x="5.5" y="5.5" width="19" height="17.5" rx="4" fill="currentColor" opacity=".18"/><rect x="5.5" y="5.5" width="19" height="17.5" rx="4"/><rect x="9" y="12.5" width="12" height="7.5" rx="2.5" fill="currentColor" opacity=".28"/><path d="M10 9h1.2m6.8 0h2"/>',
+  order:'<path d="M7.5 4.5h15v19.5l-3.8-2.2-3.7 2.2-3.7-2.2-3.8 2.2Z" fill="currentColor" opacity=".2"/><path d="M7.5 4.5h15v19.5l-3.8-2.2-3.7 2.2-3.7-2.2-3.8 2.2Z"/><path d="M11.5 9.5h7m-7 4.5h7m-7 4h4"/>',
+  hint:'<path d="M10.8 18v-2.6a7.2 7.2 0 1 1 8.4 0V18Z" fill="currentColor" opacity=".24"/><path d="M10.8 18v-2.6a7.2 7.2 0 1 1 8.4 0V18m-8 3.2h7.6m-5.8 3h4"/>',
+  check:'<path d="m6.5 14.5 5.5 5.8L23.5 8" stroke-width="3.6"/>',
+  stop:'<path d="M6.5 13.5 15 6l8.5 7.5v10h-6.2v-5.8h-4.6v5.8H6.5Z" fill="currentColor" opacity=".24"/><path d="M6.5 13.5 15 6l8.5 7.5v10h-6.2v-5.8h-4.6v5.8H6.5Z"/>',
+  adult:'<circle cx="15" cy="9.2" r="4.2" fill="currentColor" opacity=".28"/><path d="M6.2 23.5v-2.5a8.8 8.8 0 0 1 17.6 0v2.5Z" fill="currentColor" opacity=".24"/><circle cx="15" cy="9.2" r="4.2"/><path d="M6.2 23.5v-2.5a8.8 8.8 0 0 1 17.6 0v2.5"/>',
+  lamp:'<path d="M9 5.5h12l4 10.5H5Z" fill="currentColor" opacity=".25"/><path d="M9 5.5h12l4 10.5H5Zm6 10.5v7.5m-5.5 0h11"/>',
+  window:'<rect x="5" y="5" width="20" height="19" rx="4" fill="currentColor" opacity=".16"/><rect x="5" y="5" width="20" height="19" rx="4"/><path d="M15 5v19M5 14.5h20"/>',
+  bag:'<path d="M6.8 11.2h16.4l1.8 12.3H5Z" fill="currentColor" opacity=".24"/><path d="M6.8 11.2h16.4l1.8 12.3H5Zm4.2 0V8.2a4 4 0 0 1 8 0v3"/>',
+  feed:'<path d="M5 15.2h20q-2 8.2-10 8.2T5 15.2Z" fill="currentColor" opacity=".26"/><path d="M5 15.2h20q-2 8.2-10 8.2T5 15.2Zm8-3.4V6.2m5 5.6 2-4.2"/>',
+  bench:'<rect x="5" y="9" width="20" height="9" rx="2" fill="currentColor" opacity=".22"/><path d="M5 9h20v9H5zm0 4.5h20M3.5 18h23M7.5 18v6.5m15-6.5v6.5"/>',
+  close:'<path d="m8 8 14 13m0-13L8 21" stroke-width="3.2"/>',
+  moon:'<path d="M21 21A9.8 9.8 0 0 1 12 4.5a9 9 0 0 0 12 12Z" fill="currentColor" opacity=".28"/><path d="M21 21A9.8 9.8 0 0 1 12 4.5a9 9 0 0 0 12 12Z"/>',
+  undo:'<path d="M10.5 7 5 12.2l5.5 5.3" stroke-width="3"/><path d="M6.2 12.2h11a5.8 5.8 0 1 1 0 11.3h-4.2" stroke-width="3"/>',
+  clear:'<rect x="6" y="13" width="18" height="11" rx="3" fill="currentColor" opacity=".22"/><rect x="6" y="13" width="18" height="11" rx="3"/><path d="M15 4.5v9.5m-4-4 4 4 4-4"/>',
+  speaker:'<path d="M5 11h5.2l6-5v16l-6-5H5Z" fill="currentColor" opacity=".3"/><path d="M5 11h5.2l6-5v16l-6-5H5Z"/><path d="M20 9.8a5.2 5.2 0 0 1 0 8.4M23.2 6.8a9.2 9.2 0 0 1 0 14.4"/>',
+  eye:'<path d="M3 14q12-10 24 0-12 10-24 0Z" fill="currentColor" opacity=".18"/><path d="M3 14q12-10 24 0-12 10-24 0Z"/><circle cx="15" cy="14" r="3.8" fill="currentColor"/>',
+  hand:'<path d="M10 14V7a1.7 1.7 0 0 1 3.4 0v5m0-6a1.7 1.7 0 0 1 3.4 0v6m0-5a1.7 1.7 0 0 1 3.4 0v6m0-3a1.7 1.7 0 0 1 3.4 0v5c0 4-3 7-7 7h-2c-3 0-6-2.5-6-6v-3a1.7 1.7 0 0 1 3.4 0" fill="currentColor" opacity=".2"/><path d="M10 14V7a1.7 1.7 0 0 1 3.4 0v5m0-6a1.7 1.7 0 0 1 3.4 0v6m0-5a1.7 1.7 0 0 1 3.4 0v6m0-3a1.7 1.7 0 0 1 3.4 0v5c0 4-3 7-7 7h-2c-3 0-6-2.5-6-6v-3a1.7 1.7 0 0 1 3.4 0"/>',
+  swap:'<path d="M6 10h16m-4-4 4 4-4 4M24 18.5H8m4-4-4 4 4 4" stroke-width="2.9"/>',
+  drop:'<path d="M15 5v14.5m-6-5.8 6 5.8 6-5.8M7 23h16" stroke-width="3"/>',
+  star:'<path d="M15 4l3.3 6.6 7.3 1.1-5.3 5.1 1.3 7.2L15 20.5 8.4 24l1.3-7.2-5.3-5.1 7.3-1.1Z" fill="currentColor" opacity=".35"/><path d="M15 4l3.3 6.6 7.3 1.1-5.3 5.1 1.3 7.2L15 20.5 8.4 24l1.3-7.2-5.3-5.1 7.3-1.1Z"/>',
+  store:'<path d="M6 14h18l-2 9.5H8Z" fill="currentColor" opacity=".24"/><path d="M6 14h18l-2 9.5H8Z"/><path d="M15 4.2v9m-3.6-3.5L15 13.2l3.6-3.5"/>',
+  pin:'<circle cx="15" cy="14" r="8.5" fill="currentColor" opacity=".28"/><path d="m10.8 14.2 3 3.2 5.4-6.2" stroke-width="3"/>',
+  blocks:'<rect x="4.8" y="14.2" width="9.2" height="9.2" rx="2.2" fill="currentColor" opacity=".24"/><rect x="16" y="14.2" width="9.2" height="9.2" rx="2.2" fill="currentColor" opacity=".24"/><rect x="10.4" y="4.8" width="9.2" height="9.2" rx="2.2" fill="currentColor" opacity=".24"/><rect x="4.8" y="14.2" width="9.2" height="9.2" rx="2.2"/><rect x="16" y="14.2" width="9.2" height="9.2" rx="2.2"/><rect x="10.4" y="4.8" width="9.2" height="9.2" rx="2.2"/>'
 }
 
 export function icon(name) {
-  return renderUiIconFrame(name, svg(`<g stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">${icons[name] ?? ''}</g>`, '0 0 30 28'))
+  return renderUiIconFrame(name, svg(`<g stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">${icons[name] ?? ''}</g>`, '0 0 30 28'))
 }
 
 // Non-verbal pictogram art for NPC & object ReactionBubbles
 export function reactionArt(kind) {
   const map = {
-    heart:'<path d="M20 31Q7 23 10 14q3-6 10 1 7-7 10-1 3 9-10 17Z" fill="#d97b7f" stroke="#7a4347" stroke-width="2"/>',
-    music:'<path d="M15 26V12l13-3v14" fill="none" stroke="#5b4536" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="12" cy="27" rx="4.5" ry="3.2" fill="#d99a4a" stroke="#5b4536" stroke-width="1.8"/><ellipse cx="25" cy="24" rx="4.5" ry="3.2" fill="#789dad" stroke="#5b4536" stroke-width="1.8"/>',
-    sparkle:'<path d="M20 6l2.5 9.5L32 18l-9.5 2.5L20 30l-2.5-9.5L8 18l9.5-2.5Z" fill="#f3c659" stroke="#8a622a" stroke-width="1.8" stroke-linejoin="round"/>',
-    meal:'<path d="M8 21h24q-2 9-12 9T8 21Z" fill="#e5a763" stroke="#6c4932" stroke-width="2"/><path d="M15 16q-1.5-4 1-7M21 15q-1.5-4 1-7M26 16q-1.5-4 1-7" fill="none" stroke="#8f674b" stroke-width="2" stroke-linecap="round"/>',
-    water:'<path d="M20 8c5 7 9 11 9 16a9 9 0 1 1-18 0c0-5 4-9 9-16Z" fill="#7cb6cf" stroke="#456b7d" stroke-width="2"/>',
-    mail:'<rect x="7" y="11" width="26" height="18" rx="3" fill="#fff1cc" stroke="#7c5b43" stroke-width="2"/><path d="M7 12l13 10 13-10" fill="none" stroke="#7c5b43" stroke-width="2"/><circle cx="20" cy="22" r="3" fill="#d97b7f"/>',
-    happy:'<circle cx="20" cy="20" r="11" fill="#f5d27a" stroke="#855d34" stroke-width="2"/><circle cx="16" cy="18" r="1.6" fill="#4e3629"/><circle cx="24" cy="18" r="1.6" fill="#4e3629"/><path d="M15 23q5 5 10 0" fill="none" stroke="#4e3629" stroke-width="2" stroke-linecap="round"/>'
+    heart:'<path d="M20 32Q6 23 9.5 13.5q3.5-6.5 10.5 1 7-7.5 10.5-1Q34 23 20 32Z" fill="#ef8588" stroke="#8a4448" stroke-width="2.4" stroke-linejoin="round"/>',
+    music:'<path d="M15 26V11.5l13-3V23" fill="none" stroke="#6c4932" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="12" cy="27" rx="5" ry="3.5" fill="#f3b254" stroke="#6c4932" stroke-width="2.2"/><ellipse cx="25" cy="24" rx="5" ry="3.5" fill="#82b8d4" stroke="#6c4932" stroke-width="2.2"/>',
+    sparkle:'<path d="M20 5l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z" fill="#ffcf4e" stroke="#9d6b24" stroke-width="2.2" stroke-linejoin="round"/>',
+    meal:'<path d="M7.5 21.5h25q-2 9.5-12.5 9.5t-12.5-9.5Z" fill="#f0b164" stroke="#784f32" stroke-width="2.4"/><path d="M14.5 16q-1.5-4 1-7M20.5 15q-1.5-4 1-7M26.5 16q-1.5-4 1-7" fill="none" stroke="#9e6d48" stroke-width="2.4" stroke-linecap="round"/>',
+    water:'<path d="M20 7c5.5 7.5 9.5 11.5 9.5 16.5a9.5 9.5 0 1 1-19 0C10.5 18.5 14.5 14.5 20 7Z" fill="#7fc6e4" stroke="#457188" stroke-width="2.4"/>',
+    mail:'<rect x="6.5" y="10.5" width="27" height="19" rx="4" fill="#fff3d2" stroke="#8a603e" stroke-width="2.4"/><path d="M7.5 12l12.5 10 12.5-10" fill="none" stroke="#8a603e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="22" r="3.4" fill="#ea7e82"/>',
+    happy:'<circle cx="20" cy="20" r="12" fill="#ffd978" stroke="#93632e" stroke-width="2.4"/><circle cx="15.8" cy="18" r="1.9" fill="#533725"/><circle cx="24.2" cy="18" r="1.9" fill="#533725"/><path d="M14.8 23.2q5.2 5.2 10.4 0" fill="none" stroke="#533725" stroke-width="2.4" stroke-linecap="round"/>'
   }
   const resolved = Object.hasOwn(map, kind) ? kind : 'sparkle'
   return renderReactionFrame(resolved, svg(map[resolved], '0 0 40 40'))

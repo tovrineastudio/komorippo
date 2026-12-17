@@ -11,7 +11,7 @@ import {
   REGISTERED_WORLD_ASSETS,
   REGISTERED_STIMULUS_ASSETS,
   PWA_ASSET_URLS,
-} from './assets-manifest.js?build=3a02c7e4b91d'
+} from './assets-manifest.js?build=7f42b9c8e1d5'
 
 export { ASSETS_REVISION, ASSET_LEDGER, PWA_ASSET_URLS }
 

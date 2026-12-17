@@ -1,14 +1,14 @@
-importScripts('./sw-assets.js')
+importScripts('./sw-assets.js?build=7f42b9c8e1d5')
 
 const PREFIX = 'little-woodland-'
-const BUILD = '3a02c7e4b91d'
+const BUILD = '7f42b9c8e1d5'
 const ASSETS_REVISION = self.LW_ASSETS_REVISION || '00000000'
 const CACHE = PREFIX + BUILD + '-' + ASSETS_REVISION
 const scope = self.registration.scope
 const shell = new URL('./index.html?build=' + BUILD,scope).href
 const assets = new Set([
   './style.css','./catalog.js','./town.js','./town-art.js','./activities.js','./town-state.js',
-  './assets-manifest.js','./assets-registry.js','./presentation-director.js','./venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
+  './assets-manifest.js','./assets-registry.js','./presentation-director.js','./scene-config.js','./venue-view.js','./venue-play.js','./world.js','./challenge.js','./audio.js','./art.js','./game.js'
 ].map(path => new URL(path + '?build=' + BUILD,scope).href))
 for (const path of [
   './manifest.webmanifest',
@@ -73,8 +73,19 @@ self.addEventListener('fetch',event => {
     return
   }
   if (assets.has(url.href)) {
-    event.respondWith(caches.open(CACHE).then(async cache =>
-      (await cache.match(event.request)) ?? fetch(event.request)))
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      try {
+        const fresh = await fetch(event.request, { cache: 'no-cache' })
+        if (fresh && fresh.ok && fresh.status === 200) {
+          cache.put(event.request, fresh.clone())
+        }
+        return fresh
+      } catch (error) {
+        const cached = await cache.match(event.request)
+        if (cached) return cached
+        throw error
+      }
+    }))
     return
   }
   if (officialAssets.has(url.href) || url.pathname.startsWith(officialAssetsPrefix)) {

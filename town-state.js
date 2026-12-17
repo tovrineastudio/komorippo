@@ -1,6 +1,6 @@
-import { palette,           } from './catalog.js?build=3a02c7e4b91d'
-import { districts, townItems, venues, OUTFIT_COLORS } from './town.js?build=3a02c7e4b91d'
-import { activities,                 } from './activities.js?build=3a02c7e4b91d'
+import { palette,           } from './catalog.js?build=7f42b9c8e1d5'
+import { districts, townItems, venues, OUTFIT_COLORS } from './town.js?build=7f42b9c8e1d5'
+import { activities,                 } from './activities.js?build=7f42b9c8e1d5'
 
 
 

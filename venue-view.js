@@ -1,10 +1,12 @@
-import { animals, breads, palette, colorNames } from './catalog.js?build=3a02c7e4b91d'
-import { animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, icon, reactionArt } from './art.js?build=3a02c7e4b91d'
-import { itemArt } from './town-art.js?build=3a02c7e4b91d'
-import { activities, availableAnswers, sortingPrompt } from './activities.js?build=3a02c7e4b91d'
-import { districts, storyPages, townItems, venues, OUTFIT_COLORS } from './town.js?build=3a02c7e4b91d'
-import { townAvailable } from './town-state.js?build=3a02c7e4b91d'
+import { animals, breads, palette, colorNames } from './catalog.js?build=7f42b9c8e1d5'
+import { animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, icon, reactionArt } from './art.js?build=7f42b9c8e1d5'
+import { itemArt } from './town-art.js?build=7f42b9c8e1d5'
+import { activities, availableAnswers, sortingPrompt } from './activities.js?build=7f42b9c8e1d5'
+import { districts, storyPages, townItems, venues, OUTFIT_COLORS } from './town.js?build=7f42b9c8e1d5'
+import { townAvailable } from './town-state.js?build=7f42b9c8e1d5'
+import { DISTRICT_NAV_EMBLEMS } from './scene-config.js?build=7f42b9c8e1d5'
 import {
+  renderAssetFrame,
   renderStimulusFrame,
   renderBackgroundLayer,
   hasBackgroundArt,
@@ -16,7 +18,7 @@ import {
   renderBreadFrame,
   renderItemFrame,
   activityIconKey,
-} from './assets-registry.js?build=3a02c7e4b91d'
+} from './assets-registry.js?build=7f42b9c8e1d5'
 
 export function newVenuePlay() {
   return {
@@ -34,7 +36,14 @@ const captions = {
 }
 const sizeMap = { sm: .62, md: .82, lg: 1, xl: 1.14 }
 const sizeNames = { sm: 'ちいさい', md: 'まんなか', lg: 'おおきい', xl: 'とても おおきい' }
-const districtIcons = ['round', 'letter', 'flower', 'train', 'book']
+
+export function renderDistrictEmblem(districtKey) {
+  const spec = DISTRICT_NAV_EMBLEMS[districtKey]
+  if (spec?.type === 'building') {
+    return renderAssetFrame('building:' + spec.key, cottage(spec.key), 'building')
+  }
+  return playArt(spec?.key ?? 'train')
+}
 
 export function playLabel(key) {
   const [prefix, token] = key.includes(':') ? key.split(':') : ['', key]
@@ -147,7 +156,7 @@ function objectAppearance(item) {
     : ''}</span>`
 }
 
-// Picture-first Activity Launcher (big subject picture + golden star badge, no text wall)
+// Picture-first Activity Launcher (neutral wooden request cue, zero evaluation stars)
 export function taskMenu(place) {
   const list = Object.keys(activities).filter(key => activities[key].place === place)
   if (!list.length) return ''
@@ -155,7 +164,7 @@ export function taskMenu(place) {
     ${list.map(task => {
       const data = activities[task]
       return `<button type="button" data-act="activity" data-value="${task}" class="chip activity-chip icon-only" aria-label="${data.title}">
-        <span class="activity-star-badge" aria-hidden="true">${icon('star')}</span>
+        <span class="activity-cue-tab" aria-hidden="true">${icon('order')}</span>
         <span class="activity-thumb">${playArt(activityIconKey(task))}</span>
         <span class="caption">${data.title}</span>
       </button>`
@@ -163,7 +172,7 @@ export function taskMenu(place) {
   </div>`
 }
 
-// Replaces hidden <details> with a toddler-friendly Basket Toggle + Expandable Inventory Drawer
+// Toddler-friendly Basket Toggle + Expandable Inventory Drawer
 export function townPalette(world, place, play = newVenuePlay()) {
   const stock = townAvailable(world.town, place)
   const food = ['park','diner'].includes(place) ? [{id:'basic', kind:'bun', baked:false}, ...world.food] : []
@@ -266,7 +275,7 @@ export function storyPanel(play) {
     <div class="story-nav">
       ${tool('storyPrev', '', icon('back'), 'まえへ', 'icon-only')}
       ${tool('storyTouch', '', icon('speaker'), 'もういちど きく', 'voice-repeat icon-only')}
-      ${tool('storyNext', '', icon('play'), 'つぎへ', 'primary-chip icon-only')}
+      ${tool('storyNext', '', icon('play'), 'つぎへ', 'primary-chip nav-cue')}
     </div>
   </section></div>`
 }
@@ -276,18 +285,18 @@ function trialVignette(trial) {
   const id = trial.id
   const kind = activities[id]?.kind ?? ''
   if (id === 'careClues') {
-    return `<div class="trial-vignette" aria-hidden="true">${stimulusArt('wave', kind)}${stimulusArt('rabbit', kind)}</div>`
+    return `<div class="trial-vignette" role="img" aria-label="あめ と うさぎさん">${stimulusArt('wave', kind)}${stimulusArt('rabbit', kind)}</div>`
   }
   if (id === 'careThirst') {
-    return `<div class="trial-vignette" aria-hidden="true">${stimulusArt('rabbit', kind)}${stimulusArt('sun', kind)}</div>`
+    return `<div class="trial-vignette" role="img" aria-label="うさぎさん と おひさま">${stimulusArt('rabbit', kind)}${stimulusArt('sun', kind)}</div>`
   }
   if (id === 'theaterFriend') {
-    return `<div class="trial-vignette" aria-hidden="true">${stimulusArt('cat', kind)}${stimulusArt('curtain', kind)}</div>`
+    return `<div class="trial-vignette" role="img" aria-label="ねこさん と まく">${stimulusArt('cat', kind)}${stimulusArt('curtain', kind)}</div>`
   }
   return ''
 }
 
-export function renderTrial(trial, reaction = '') {
+export function renderTrial(trial, reaction = '', bgKey = '') {
   const data = activities[trial.id]
   let prompt = data.prompt
   let sample = trial.sample
@@ -346,34 +355,32 @@ export function renderTrial(trial, reaction = '') {
     ? `<div class="sample-item update-who-card" role="img" aria-label="${trial.index ? 'ねこさん' : 'うさぎさん'}">${stimulusArt(trial.index ? 'cat' : 'rabbit', data.kind)}</div>`
     : ''
 
-  const sampleArt = updateChangeVisual || updateWhoVisual || sample.map((key, i) => `<div class="sample-item" role="img" aria-label="${sampleLabel(trial.id, key)}">${
-    data.kind === 'update' && (trial.phase === 'preview' || trial.review) ? stimulusArt(i ? 'cat' : 'rabbit', data.kind) : ''
-  }${stimulusArt(key, data.kind)}</div>`).join('')
-
   const showContext = data.context && (data.kind !== 'update' || trial.phase === 'change')
   const vignette = trialVignette(trial)
   const context = showContext ? `<div class="task-context">${vignette}<p>${data.context}</p></div>` : ''
 
-  // Distinct icon-only toddler controls (zero reading required; full aria-labels preserved):
-  // 1) Prompt Voice Repeat (speaker) — replays spoken instruction ONLY (never reveals hidden memory stimulus or bumps support)
-  // 2) Audio Stimulus (speaker) — replays audio target for audio tasks without showing any instrument option
-  // 3) Memory Visual Review (eye) — explicitly re-shows hidden sample for memory/update tasks
-  // 4) Free-play switch (blocks) — distinct from topbar town-back arrow
+  const hideDuplicateSample = Boolean(showContext && vignette && !updateChangeVisual && !updateWhoVisual)
+  const sampleArt = hideDuplicateSample ? '' : (updateChangeVisual || updateWhoVisual || sample.map((key, i) => `<div class="sample-item" role="img" aria-label="${sampleLabel(trial.id, key)}">${
+    data.kind === 'update' && (trial.phase === 'preview' || trial.review) ? stimulusArt(i ? 'cat' : 'rabbit', data.kind) : ''
+  }${stimulusArt(key, data.kind)}</div>`).join(''))
+
+  // Clear, self-evident controls (icon + short predictable cue, zero K03-01 answer leakage):
   const needsHelpCue = trial.support === 1 && trial.phase === 'respond' && !trial.review
   const promptRepeatBtn = trial.phase !== 'done' && data.kind !== 'audio'
-    ? tool('repeatPrompt', '', icon('speaker'), 'せつめいを きく', 'voice-repeat icon-only') : ''
+    ? tool('repeatPrompt', '', icon('speaker'), 'きく', 'voice-repeat icon-only') : ''
+  const freePlayBtn = tool('activityExit', '', icon('blocks'), 'じゆうあそび', 'freeplay-switch nav-cue')
   const audioButton = data.kind === 'audio' && trial.phase !== 'done'
-    ? tool('hear', '', icon('speaker'), 'おとを きく', `audio-hear icon-only ${needsHelpCue ? 'is-guided' : ''}`.trim()) : ''
+    ? tool('hear', '', icon('speaker'), 'おとを きく', `audio-hear nav-cue ${needsHelpCue ? 'is-guided' : ''}`.trim()) : ''
   const advance = (trial.phase === 'preview' && data.kind !== 'audio') || trial.phase === 'change'
-    ? tool('proceed', '', icon('play'), trial.phase === 'change' ? 'よういする' : 'みほんを とじる', 'primary-chip icon-only') : ''
+    ? tool('proceed', '', icon('play'), trial.phase === 'change' ? 'こたえる' : 'つぎへ', 'primary-chip nav-cue') : ''
   const reviewButtons = trial.review
-    ? tool('closeReview', '', icon('play'), 'みほんを とじて こたえる', 'primary-chip icon-only')
+    ? tool('closeReview', '', icon('play'), 'こたえる', 'primary-chip nav-cue')
     : trial.phase === 'respond' && ['update','memory'].includes(data.kind)
-      ? tool('review', '', icon('eye'), 'みほんを もういちど', `memory-review icon-only ${needsHelpCue ? 'is-guided' : ''}`.trim()) : ''
+      ? tool('review', '', icon('eye'), 'みほん', `memory-review nav-cue ${needsHelpCue ? 'is-guided' : ''}`.trim()) : ''
   const hintButton = trial.phase === 'respond' && !trial.review
     ? tool('activityHint', '', icon('hint'), 'ヒント', `icon-only ${needsHelpCue && !['update','memory','audio'].includes(data.kind) ? 'is-guided' : ''}`.trim()) : ''
   const doneContinue = trial.phase === 'done'
-    ? tool('activityExit', '', icon('play'), 'つぎへ すすむ', 'primary-chip icon-only done-next') : ''
+    ? tool('activityExit', '', icon('blocks'), 'おへやで あそぶ', 'primary-chip nav-cue done-next') : ''
 
   const previewTimer = (trial.phase === 'preview' && ['memory','update'].includes(data.kind)) || trial.phase === 'change' || trial.review
     ? `<div class="preview-timer ${trial.phase === 'change' ? 'is-change' : ''}" aria-hidden="true"><span></span></div>` : ''
@@ -400,25 +407,46 @@ export function renderTrial(trial, reaction = '') {
 
   const doneCelebrate = trial.phase === 'done' ? `<div class="trial-done-art" aria-hidden="true">${reactionArt('happy')}${reactionArt('sparkle')}</div>` : ''
 
-  return `<section class="trial-panel" data-kind="${data.kind}" data-phase="${trial.phase}" data-attention="task">
-    <div class="trial-header">
-      <div class="trial-title-wrap"><h2>${data.title}</h2></div>
-      <div class="trial-header-actions">${promptRepeatBtn}${tool('activityExit', '', icon('blocks'), 'じゆうに あそぶ', 'icon-only freeplay-switch')}</div>
-    </div>
-    ${context}
-    ${data.kind === 'signal' ? `<div class="signal-train ${reaction === 'train' ? 'departing' : ''}">${playArt('train')}</div>` : ''}
-    <p class="trial-prompt" aria-live="polite">${prompt}</p>
-    ${audioStatusHtml}
-    ${previewTimer}${doneTimer}
-    ${ruleCue}
-    ${doneCelebrate}
-    ${sampleArt ? `<div class="task-sample">${sampleArt}</div>` : ''}
-    ${choice ? `<div class="task-options">${choice}</div>` : ''}
-    ${progressHtml}
-    <div class="task-buttons">
-      ${advance}${audioButton}${reviewButtons}${hintButton}${doneContinue}
-    </div>
-  </section>`
+  const hasTrialBg = Boolean(bgKey && hasBackgroundArt(bgKey))
+  return `<div class="trial-stage ${hasTrialBg ? 'has-bg-art' : ''}">
+    ${hasTrialBg ? renderBackgroundLayer(bgKey, '') : ''}
+    <section class="trial-panel" data-kind="${data.kind}" data-phase="${trial.phase}" data-attention="task">
+      <div class="trial-header">
+        <div class="trial-title-wrap"><h2>${data.title}</h2></div>
+        <div class="trial-header-actions">${promptRepeatBtn}${freePlayBtn}</div>
+      </div>
+      ${context}
+      ${data.kind === 'signal' ? `<div class="signal-train ${reaction === 'train' ? 'departing' : ''}">${playArt('train')}</div>` : ''}
+      <p class="trial-prompt" aria-live="polite">${prompt}</p>
+      ${audioStatusHtml}
+      ${previewTimer}${doneTimer}
+      ${ruleCue}
+      ${doneCelebrate}
+      ${sampleArt ? `<div class="task-sample">${sampleArt}</div>` : ''}
+      ${choice ? `<div class="task-options">${choice}</div>` : ''}
+      ${progressHtml}
+      <div class="task-buttons">
+        ${advance}${audioButton}${reviewButtons}${hintButton}${doneContinue}
+      </div>
+    </section>
+  </div>`
+}
+
+// Architectural furniture & ground fixtures tailored to each facility's painted interior
+function venueFixture(place) {
+  switch (place) {
+    case 'post':    return '<div class="venue-fixture fixture-post-desk" aria-hidden="true"><span></span><span></span><span></span></div>'
+    case 'toys':    return '<div class="venue-fixture fixture-toys-mat" aria-hidden="true"></div>'
+    case 'farm':    return '<div class="venue-fixture fixture-farm-bed" aria-hidden="true"><i></i><i></i></div>'
+    case 'diner':   return '<div class="venue-fixture fixture-diner-counter" aria-hidden="true"></div>'
+    case 'station': return '<div class="venue-fixture fixture-station-tracks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+    case 'clothes': return '<div class="venue-fixture fixture-clothes-rug" aria-hidden="true"></div>'
+    case 'florist': return '<div class="venue-fixture fixture-florist-bench" aria-hidden="true"></div>'
+    case 'care':    return '<div class="venue-fixture fixture-care-cushion" aria-hidden="true"></div>'
+    case 'music':   return '<div class="venue-fixture fixture-music-riser" aria-hidden="true"></div>'
+    case 'library': return '<div class="venue-fixture fixture-library-nook" aria-hidden="true"></div>'
+    default:        return ''
+  }
 }
 
 export function venueScene(place, world, play, trial, heading, react) {
@@ -462,8 +490,8 @@ export function venueScene(place, world, play, trial, heading, react) {
       piece('local', 'seat-left', renderAnimalFrame('cat', { happy: play.layout.includes('cat'), fallbackSvg: animalArt('cat') }), 'ねこさん', play.layout.includes('cat') ? 'selected' : '', `aria-pressed="${play.layout.includes('cat')}"`) +
       piece('local', 'seat-right', renderAnimalFrame('squirrel', { happy: play.layout.includes('squirrel'), fallbackSvg: animalArt('squirrel') }), 'りすさん', play.layout.includes('squirrel') ? 'selected' : '', `aria-pressed="${play.layout.includes('squirrel')}"`) +
       actionTile(play.moving ? 'halt' : 'go', play.moving ? 'とめる' : 'うごかす', play.moving ? 'selected' : 'is-guided') +
-      `<div class="station-stops" role="group" aria-label="いきさき">${Object.entries(districts).map(([key, value], i) =>
-        tool('ride', key, playArt(districtIcons[i] ?? 'train'), value.label, 'icon-only')).join('')}</div>`,
+      `<div class="station-stops" role="group" aria-label="いきさき">${Object.entries(districts).map(([key, value]) =>
+        tool('ride', key, renderDistrictEmblem(key), value.label, 'icon-only')).join('')}</div>`,
     clothes: () => {
       const wearKind = outfit?.kind ?? ''
       const playerKind = world.player ?? 'rabbit'
@@ -519,15 +547,39 @@ export function venueScene(place, world, play, trial, heading, react) {
 
   let centerStageHtml = ''
   if (place === 'music') {
-    // 3 directly tappable instruments right on stage
+    // 3 directly tappable cardless instruments grounded on the curved wooden recital riser
     centerStageHtml = `<div class="music-bench">${['chime','bells','drum'].map(key =>
       piece('sceneObject', key, playArt(key), playLabel(key), `stage-instrument ${chosen === key ? 'is-active' : ''}`)
     ).join('')}</div>`
   } else if (place === 'library') {
-    // 2 directly tappable books on a wooden shelf
+    // 2 directly tappable upright storybooks resting on the wooden reading shelf
     centerStageHtml = `<div class="library-shelf">${['book','boat'].map(key =>
       piece('sceneObject', key, playArt(key), playLabel(key), `stage-book ${chosen === key ? 'is-active' : ''}`)
     ).join('')}</div>`
+  } else if (place === 'clothes') {
+    // Boutique wooden clothing rack with directly-tappable Shirt, Raincoat, and Hat right in the room
+    const wearKind = outfit?.kind ?? ''
+    centerStageHtml = `<div class="clothes-rack" role="group" aria-label="ようふくかけ">
+      <div class="rack-bar" aria-hidden="true"></div>
+      ${[
+        ['shirt', 'ふく', 'sage'],
+        ['raincoat', 'レインコート', 'honey'],
+        ['hat', 'ぼうし', 'rose'],
+      ].map(([key, label, t]) =>
+        piece('sceneObject', key, playArt(key, t), label, `rack-garment ${wearKind === key ? 'is-active' : ''}`, `aria-pressed="${wearKind === key}"`)
+      ).join('')}
+    </div>`
+  } else if (place === 'care') {
+    // Low wooden care tray right beside Rabbit with directly-tappable Water, Blanket, and Brush
+    centerStageHtml = `<div class="care-stage-tray" role="group" aria-label="おせわの どうぐ">
+      ${[
+        ['water', 'おみず'],
+        ['blanket', 'もうふ'],
+        ['brush', 'ブラシ'],
+      ].map(([key, label]) =>
+        piece('sceneObject', key, playArt(key), label, `care-stage-tool ${chosen === key ? 'is-active' : ''}`, `aria-pressed="${chosen === key}"`)
+      ).join('')}
+    </div>`
   } else if (place === 'park') {
     // Spatially integrated lawn attractions with in-place causal visual feedback
     const sandShapes = nonPropLayout.filter(k => ['round', 'square', 'star'].includes(k))
@@ -569,17 +621,18 @@ export function venueScene(place, world, play, trial, heading, react) {
       : place === 'diner' ? (play.stage >= 2 ? 'plate' : chosen)
       : place === 'station' ? 'train'
       : chosen
-    const directAction = place === 'farm' && play.stage ? (play.stage === 1 ? 'water' : 'harvest')
+    const directAction = place === 'farm' ? (play.stage === 0 ? 'carrot' : play.stage === 1 ? 'water' : 'harvest')
       : place === 'station' ? (play.moving ? 'halt' : 'go')
       : place === 'toys' && (current === 'car' || current === 'blocks') ? current
       : place === 'diner' && play.stage === 1 ? 'stove'
       : place === 'diner' && play.stage === 2 ? 'plate'
+      : place === 'post' && chosen ? 'send'
       : ''
     const postPreview = place === 'post' && chosen
-      ? objectAppearance({ id: 'preview', kind: 'letter', tint: play.tint, detail: nonPropLayout.join(':'), recipient: play.recipient })
+      ? piece('sceneObject', 'send', objectAppearance({ id: 'preview', kind: 'letter', tint: play.tint, detail: nonPropLayout.join(':'), recipient: play.recipient }), 'おてがみを わたす', 'stage-direct post-letter-card')
       : ''
-    const farmIdleSoil = place === 'farm' && play.stage === 0 && hasExternalAsset('prop:farm-soil')
-      ? renderPropFrame('prop:farm-soil', '', 'center-bottom', 'farm-plot-art')
+    const farmIdleSoil = place === 'farm' && play.stage === 0
+      ? piece('sceneObject', 'carrot', hasExternalAsset('prop:farm-soil') ? renderPropFrame('prop:farm-soil', '', 'center-bottom', 'farm-plot-art') : playArt('seed'), 'たねを まく', 'stage-direct farm-soil-btn')
       : ''
     const directArt = place === 'farm' && play.stage === 1
       ? renderPropFrame('prop:farm-sprout', playArt('seed'), 'center-bottom')
@@ -588,9 +641,11 @@ export function venueScene(place, world, play, trial, heading, react) {
       ? objectAppearance({ id: 'preview', kind: chosen === 'pot' ? 'pot' : 'flower', tint: play.tint, blooms: play.blooms })
       : postPreview
       ? postPreview
+      : farmIdleSoil
+      ? farmIdleSoil
       : current && directAction
       ? piece('sceneObject', directAction, directArt, playLabel(directAction), 'stage-direct is-guided')
-      : current ? playArt(current, play.tint) : farmIdleSoil
+      : current ? playArt(current, play.tint) : ''
     const layoutArt = place === 'post' ? '' : nonPropLayout.map(key => playArt(key, play.tint)).join('')
     centerStageHtml = `<div class="venue-result">${result}${layoutArt}</div>`
   }
@@ -612,8 +667,8 @@ export function venueScene(place, world, play, trial, heading, react) {
 
   const stage = `<div class="venue-stage ${hasBg ? 'has-bg-art ' : ''}${play.moving ? 'moving ' : ''}${react ? 'reacting reacting-' + react : ''}${motionCls}">
     ${renderBackgroundLayer(venueBgKey, '')}
+    ${venueFixture(place)}
     ${stageHeader ? `<div class="stage-meta">${stageHeader}</div>` : ''}
-    <div class="venue-prop" aria-hidden="true">${playArt(venue.emblem)}</div>
     <div class="venue-host stage-animal-alive">
       ${react ? reactionBubble(react) : ''}
       ${piece('hostPlay', '', hostArt + hostOverlay, animals[venue.host])}
@@ -631,6 +686,6 @@ export function venueScene(place, world, play, trial, heading, react) {
   </div>`
 
   return `<main class="venue venue-${place}" tabindex="-1">${heading}${
-    trial ? renderTrial(trial, react) : stage + storyPanel(play) + dock
+    trial ? renderTrial(trial, react, venueBgKey) : stage + storyPanel(play) + dock
   }</main>`
 }

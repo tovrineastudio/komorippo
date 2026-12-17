@@ -32,7 +32,13 @@ app.use((req, res, next) => {
   ) {
     return res.status(404).end();
   }
-  if (NO_CACHE_PATHS.has(req.path)) {
+  if (
+    NO_CACHE_PATHS.has(req.path) ||
+    req.path === '/' ||
+    req.path.endsWith('.html') ||
+    req.path.endsWith('.js') ||
+    req.path.endsWith('.css')
+  ) {
     res.setHeader('Cache-Control', 'no-cache');
   } else if (req.path.startsWith('/assets/') && typeof req.query.v === 'string' && req.query.v.length > 0) {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

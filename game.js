@@ -1,19 +1,20 @@
-import { districts, venues, storyPages, household, OUTFIT_COLORS } from './town.js?build=3a02c7e4b91d'
-import { activities, domains, beginTrial, proceedTrial, tryTrial, recordTrial, availableAnswers, showReview, sortingPrompt } from './activities.js?build=3a02c7e4b91d'
-import { districtFor, townAvailable } from './town-state.js?build=3a02c7e4b91d'
-import { venueScene, newVenuePlay, renderTrial, taskMenu, storyPanel, townPalette, worldDisplay, playArt, reactionBubble } from './venue-view.js?build=3a02c7e4b91d'
-import { freeAction, useTownObject } from './venue-play.js?build=3a02c7e4b91d'
-import { animals, breads, furniture, palette, colorNames, places, recipes, shapes } from './catalog.js?build=3a02c7e4b91d'
-import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from './world.js?build=3a02c7e4b91d'
-import { newOrder, giveBread, visibleOptions } from './challenge.js?build=3a02c7e4b91d'
+import { districts, venues, storyPages, household, OUTFIT_COLORS } from './town.js?build=7f42b9c8e1d5'
+import { activities, domains, beginTrial, proceedTrial, tryTrial, recordTrial, availableAnswers, showReview, sortingPrompt } from './activities.js?build=7f42b9c8e1d5'
+import { districtFor, townAvailable } from './town-state.js?build=7f42b9c8e1d5'
+import { venueScene, newVenuePlay, renderTrial, taskMenu, storyPanel, townPalette, worldDisplay, playArt, reactionBubble, renderDistrictEmblem } from './venue-view.js?build=7f42b9c8e1d5'
+import { freeAction, useTownObject } from './venue-play.js?build=7f42b9c8e1d5'
+import { animals, breads, furniture, palette, colorNames, places, recipes, shapes } from './catalog.js?build=7f42b9c8e1d5'
+import { SAVE_KEY, newWorld, decodeWorld, moveObject, setPlate, remaining } from './world.js?build=7f42b9c8e1d5'
+import { newOrder, giveBread, visibleOptions } from './challenge.js?build=7f42b9c8e1d5'
 import {
   unlockAudio, music, effect, speak, stopVoice,
   playInstrument, playStimulus, clearStimulusWindow,
   playSfx, playSocialSfx, setAudioScene, suspendAudio, resumeAudio,
   audioReady, onVoiceState,
-} from './audio.js?build=3a02c7e4b91d'
-import { computePresentationState, applyPresentationDOM } from './presentation-director.js?build=3a02c7e4b91d'
-import { icon, animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=3a02c7e4b91d'
+} from './audio.js?build=7f42b9c8e1d5'
+import { computePresentationState, applyPresentationDOM } from './presentation-director.js?build=7f42b9c8e1d5'
+import { DISTRICT_SCENES, BUILDING_SIGN_EMBLEMS } from './scene-config.js?build=7f42b9c8e1d5'
+import { icon, animalArt, animalOutfitSvg, breadArt, furnitureArt, partArt, cottage, tree, flowers } from './art.js?build=7f42b9c8e1d5'
 import {
   renderAssetFrame,
   renderStimulusFrame,
@@ -26,9 +27,12 @@ import {
   renderPartFrame,
   renderBreadFrame,
   installAssetErrorFallback,
-} from './assets-registry.js?build=3a02c7e4b91d'
+} from './assets-registry.js?build=7f42b9c8e1d5'
 
-const buildInformation = '<p class="build-information">こもりっぽ ～ちいさなどうぶつの街～（Komorippo） · Tovrinea Studio · Ver. 0.3.0-alpha.2 · ビルド 3a02c7e4b91d · <time datetime="2026-12-16T23:59:00.000Z">2026-12-16T23:59:00.000Z</time></p>'
+const BUILD_ID = '7f42b9c8e1d5'
+const buildInformation = '<p class="build-information">こもりっぽ ～ちいさなどうぶつの街～（Komorippo） · Tovrinea Studio · Ver. 0.3.0-alpha.5 · ビルド 7f42b9c8e1d5 · <time datetime="2026-12-17T23:10:00.000Z">2026-12-17T23:10:00.000Z</time></p>'
+const IDLE_REPROMPT_MS = 11000
+const IDLE_MAX_PROMPTS = 1
 const developerBuild = 'production' === 'development'
 const saveKey = developerBuild ? SAVE_KEY + '.developer' : SAVE_KEY
 const app = document.querySelector('#app')
@@ -94,6 +98,14 @@ let lastMutateStamp = { key: '', at: 0 }
 let voiceIsActive = false
 let sceneEnterUntil = 0
 let lastSettle = { target: '', at: 0 }
+// Separated operational idle-guidance state (strictly neutral, never highlights answers or fires in free play)
+let lastInteractionAt = Date.now()
+let idlePromptCount = 0
+function touchInteraction(resetIdle = false) {
+  lastInteractionAt = Date.now()
+  if (resetIdle) idlePromptCount = 0
+  app.querySelectorAll('.idle-nudge').forEach(el => el.classList.remove('idle-nudge'))
+}
 const DEBOUNCED_ACTIONS = new Set([
   'answer', 'bread', 'complete', 'carry', 'visit', 'bake', 'order', 'activity',
   'useTown', 'useFood', 'useProp', 'storeItem', 'storeProp', 'eatMeal', 'place', 'cell'
@@ -207,9 +219,15 @@ function nextVenueGame(place) {
 function go(next, options = {}) {
   stopVoice()
   clearStimulusWindow()
+  touchInteraction(true)
   const changed = screen !== next
+  const now = Date.now()
   screen = next
-  if (changed) sceneEnterUntil = Date.now() + 260
+  if (changed) {
+    sceneEnterUntil = now + 260
+    // Prevent accidental tap carry-over across screen/door transitions (R19)
+    suppressClickUntil = Math.max(suppressClickUntil, now + 280)
+  }
   if (Object.hasOwn(venues, next) || Object.hasOwn(places, next)) {
     district = districtFor(next)
     addHistory(next, 'visit', false)
@@ -236,13 +254,15 @@ function go(next, options = {}) {
   pickedFood = null
   reaction = ''
   reactionUntil = 0
-  if (options.autoPlay && remaining(world, Date.now()) > 25000) {
+  if (options.autoPlay && remaining(world, now) > 25000) {
     const autoGame = nextVenueGame(next)
     if (autoGame === 'order') {
-      order = newOrder(world.settings.mode, Date.now())
+      order = newOrder(world.settings.mode, now)
+      orderGuardUntil = Math.max(orderGuardUntil, now + 340)
       speak(world.settings, 'みほんの パンを えらんでね')
     } else if (autoGame) {
       startActivity(autoGame)
+      trialGuardUntil = Math.max(trialGuardUntil, now + 340)
     }
   }
   render()
@@ -318,45 +338,76 @@ function forest() {
   <div class="forest-edge left" aria-hidden="true">${tree()}${tree()}${tree()}</div><div class="forest-edge right" aria-hidden="true">${tree()}${tree()}${tree()}</div>
   <div class="grass" aria-hidden="true"></div><div class="road road-main" aria-hidden="true"></div><div class="road road-cross" aria-hidden="true"></div><div class="plaza" aria-hidden="true"></div>`
 }
-function townScene(active) {
+function renderBuildingSignEmblem(place) {
+  const spec = BUILDING_SIGN_EMBLEMS[place]
+  if (!spec) return ''
+  if (spec.type === 'bread') return renderBreadFrame(spec.key, true, undefined, undefined, breadArt(spec.key, true))
+  if (spec.type === 'furniture') return renderFurnitureFrame(spec.key, 'honey', null, furnitureArt(spec.key, 'honey'), partArt)
+  return playArt(spec.key)
+}
+function townScene(active, mode = '') {
   const activeDistrict = active ? district : 'square'
+  const sceneCfg = DISTRICT_SCENES[activeDistrict] ?? DISTRICT_SCENES.square
   const visible = districts[activeDistrict].places
   const positions = ['home', 'bakery', 'shop']
   const outfit = world.town.outfit
   const bgKey = 'bg:town-' + activeDistrict
   const hasBg = hasBackgroundArt(bgKey, 'bg:town-square')
-  return `<div class="town-scene ${active ? '' : 'scenery'} ${hasBg ? 'has-bg-art' : ''}">${renderBackgroundLayer(bgKey, forest(), 'bg:town-square')}
+  const travelCfg = travel ? sceneCfg.buildings[travel] : null
+  const avatarX = bench ? sceneCfg.seat.left : sceneCfg.avatar.left
+  const avatarB = bench ? sceneCfg.seat.bottom : sceneCfg.avatar.bottom
+  const avatarStyle = active
+    ? `style="--start-x:${sceneCfg.avatar.left}%;--start-b:${sceneCfg.avatar.bottom}%;left:${avatarX}%;bottom:${avatarB}%;${travelCfg ? `--walk-x:${travelCfg.walkX}%;--walk-b:${travelCfg.walkB}%;` : ''}"`
+    : ''
+  const lm = sceneCfg.landmarks ?? {}
+  const nb = sceneCfg.neighbor
+
+  return `<div class="town-scene district-${activeDistrict} ${active ? '' : 'scenery ' + (mode ? 'scenery-' + mode : '')} ${hasBg ? 'has-bg-art' : ''}">${renderBackgroundLayer(bgKey, forest(), 'bg:town-square')}
   ${visible.map((place, index) => {
     const customEmblem = place in venues ? playArt(venues[place].emblem) : ''
-    const houseArt = renderAssetFrame('building:' + place, cottage(positions[index], customEmblem), 'building')
+    const hasArt = hasExternalAsset('building:' + place)
+    const signHtml = hasArt ? `<span class="building-sign-emblem" aria-hidden="true">${renderBuildingSignEmblem(place)}</span>` : ''
+    const houseArt = `<span class="building-visual">${renderAssetFrame('building:' + place, cottage(positions[index], customEmblem), 'building')}${signHtml}</span>`
     const label = place in venues ? venues[place].name : places[place]
+    const bCfg = sceneCfg.buildings[place]
+    const bStyle = active && bCfg ? `style="left:${bCfg.left}%;bottom:${bCfg.bottom}%;--b-scale:${bCfg.scale ?? 1}"` : ''
     return active
-      ? button('visit', label, houseArt, 'building ' + positions[index], place, travel ? 'disabled' : '')
+      ? button('visit', label, houseArt, 'building place-' + place + ' ' + positions[index], place, `${bStyle} ${travel ? 'disabled' : ''}`.trim())
       : `<div class="building ${place}">${houseArt}</div>`
   }).join('')}
   ${active ? `
-    <div class="landmark-wrap oak">${reaction === 'tree' ? reactionBubble('tree') : ''}${button('react', 'き', renderAssetFrame('prop:tree', tree(), 'center-bottom'), 'landmark ' + (reaction === 'tree' ? 'wiggle' : ''), 'tree')}</div>
-    <div class="landmark-wrap bloom">${reaction === 'flowers' ? reactionBubble('flowers') : ''}${button('react', 'はな', renderAssetFrame('prop:flowers', flowers(), 'center-bottom'), 'landmark ' + (reaction === 'flowers' ? 'wiggle' : ''), 'flowers')}</div>
-    <div class="landmark-wrap neighbor stage-animal-alive">${reaction === 'neighbor' ? reactionBubble('neighbor') : ''}${button('wave', 'くまさん', renderAnimalFrame('bear', { happy: reaction === 'neighbor', fallbackSvg: animalArt('bear') }), 'landmark ' + (reaction === 'neighbor' ? 'wave' : ''), 'neighbor')}</div>
-    <div class="landmark-wrap bench">${button('bench', 'ベンチ', renderPropFrame('prop:bench', icon('bench'), 'center-bottom', '', ['ui:bench']), 'landmark', '', `aria-pressed="${bench}"`)}</div>
+    ${lm.oak ? `<div class="landmark-wrap oak" style="left:${lm.oak.left}%;bottom:${lm.oak.bottom}%;--l-scale:${lm.oak.scale ?? 1}">${reaction === 'tree' ? reactionBubble('tree') : ''}${button('react', 'き', renderAssetFrame('prop:tree', tree(), 'center-bottom'), 'landmark ' + (reaction === 'tree' ? 'wiggle' : ''), 'tree')}</div>` : ''}
+    ${lm.bloom ? `<div class="landmark-wrap bloom" style="left:${lm.bloom.left}%;bottom:${lm.bloom.bottom}%;--l-scale:${lm.bloom.scale ?? 1}">${reaction === 'flowers' ? reactionBubble('flowers') : ''}${button('react', 'はな', renderAssetFrame('prop:flowers', flowers(), 'center-bottom'), 'landmark ' + (reaction === 'flowers' ? 'wiggle' : ''), 'flowers')}</div>` : ''}
+    ${nb ? `<div class="landmark-wrap neighbor stage-animal-alive" style="left:${nb.left}%;bottom:${nb.bottom}%">${reaction === 'neighbor' ? reactionBubble('neighbor') : ''}${button('wave', nb.name, renderAnimalFrame(nb.kind, { happy: reaction === 'neighbor', fallbackSvg: animalArt(nb.kind) }), 'landmark ' + (reaction === 'neighbor' ? 'wave' : ''), 'neighbor')}</div>` : ''}
+    ${lm.bench ? `<div class="landmark-wrap bench" style="left:${lm.bench.left}%;bottom:${lm.bench.bottom}%;--l-scale:${lm.bench.scale ?? 1}">${button('bench', 'ベンチ', renderPropFrame('prop:bench', icon('bench'), 'center-bottom', '', ['ui:bench']), 'landmark', '', `aria-pressed="${bench}"`)}</div>` : ''}
+  ` : mode === 'title' ? `
+    <div class="title-greeter stage-animal-alive" aria-hidden="true">${renderAnimalFrame('bear', { happy: true, fallbackSvg: animalArt('bear') })}</div>
   ` : ''}
   <div class="front-flowers" aria-hidden="true">${flowers()}${flowers()}</div>
-  <div class="avatar stage-animal-alive ${travel ? 'walk to-' + positions[visible.indexOf(travel)] : ''} ${bench ? 'seated-in-town' : ''}">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div></div>`
+  <div class="avatar stage-animal-alive ${travel ? 'walk' : ''} ${bench ? 'seated-in-town' : ''}" ${avatarStyle}>${renderAnimalFrame(world.player ?? 'rabbit', { outfit, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div></div>`
 }
 function titleScene() {
+  const startLabel = world.player ? 'つづける' : 'あそぶ'
+  const heroAnimal = world.player ?? 'rabbit'
+  const heroArt = renderAnimalFrame(heroAnimal, { outfit: world.town.outfit, happy: true, fallbackSvg: animalOutfitSvg(heroAnimal, world.town.outfit) })
   return `<main class="title-shell" tabindex="-1">
-  ${townScene(false)}<div class="title-tools">${chip('gate', 'おとな', 'adult', '', '', 'adult-chip')}${developerBuild ? chip('developer', '開発', 'order') : ''}</div>
+  ${townScene(false, 'title')}<div class="title-tools">${chip('gate', 'おとな', 'adult', '', '', 'adult-chip')}${developerBuild ? chip('developer', '開発', 'order') : ''}</div>
   <section class="title-card"><div class="sprig" aria-hidden="true">✿</div><h1>こもりっぽ</h1><span class="title-en" lang="en">Komorippo</span>
-  <p>ちいさなどうぶつの街</p>${button('start', world.player ? 'つづける' : 'あそぶ', icon('play'), 'primary start icon-only')}
+  <p>ちいさなどうぶつの街</p>
+  <button type="button" class="primary start start-cta" data-act="start" data-value="" aria-label="${startLabel}">
+    <span class="start-hero" aria-hidden="true">${heroArt}</span>
+    <span class="start-label">${startLabel}</span>
+    <span class="start-play-cue" aria-hidden="true">${icon('play')}</span>
+  </button>
   <small>Tovrinea Studio</small></section></main>`
 }
 function chooseScene() {
-  return `<main class="choose-shell" tabindex="-1">${townScene(false)}
+  return `<main class="choose-shell" tabindex="-1">${townScene(false, 'choose')}
   <section class="pick-card"><h1>だれと あそぶ？</h1>
   <div class="animal-picker">${['rabbit', 'cat', 'squirrel'].map(kind =>
-    button('choose', animals[kind], renderAnimalFrame(kind, { fallbackSvg: animalArt(kind) }), 'token animal-choice', kind)
+    button('choose', animals[kind], renderAnimalFrame(kind, { happy: true, fallbackSvg: animalArt(kind) }), 'token animal-choice stage-animal-alive', kind)
   ).join('')}</div>
-  <div class="pick-actions">${chip('title', 'もどる', 'back', '', '', 'icon-only')}</div></section></main>`
+  <div class="pick-actions">${chip('title', 'もどる', 'back', '', '', 'nav-cue')}</div></section></main>`
 }
 function roomFrame(content, foot, type, subtitle, focused = false) {
   const bgKey = 'bg:' + type
@@ -374,7 +425,7 @@ function homeScene() {
   const active = world.objects.filter(item => item.slot !== null)
   const seat = active.find(item => item.id === world.seated)
   const table = active.find(item => item.kind === 'table')
-  const coords = [[17, 88], [40, 91], [65, 78], [83, 86]]
+  const coords = [[16, 90], [39, 95], [64, 83], [82, 91]]
   const position = (slot, dx = 0, dy = 0) => `left:${coords[slot][0] + dx}%;top:${coords[slot][1] + dy}%`
   const heldObj = pickedFurniture ? world.objects.find(o => o.id === pickedFurniture) : null
   const food = [{ id: 'basic', kind: 'bun', baked: false }, ...world.food]
@@ -405,13 +456,13 @@ function homeScene() {
     </div>`
   }).join('')
 
-  const npc = `<div class="home-friend stage-animal-alive ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -7) : 'left:53%;top:81%'}">
+  const npc = `<div class="home-friend stage-animal-alive ${seat ? 'sitting' : ''}" style="${seat ? position(seat.slot, 0, -10) : 'left:52%;top:90%'}">
     ${reaction === 'eat' || reaction === 'friend' ? reactionBubble(reaction) : ''}
     ${button('friend', 'ねこさん', renderAnimalFrame('cat', { happy: reaction === 'eat' || reaction === 'friend', fallbackSvg: animalArt('cat') }), 'token ' + (reaction === 'eat' ? 'nibble' : reaction === 'friend' ? 'wave' : ''))}
   </div>`
 
   const plateHtml = table && (world.plate || pickedFood)
-    ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''} ${isFreshSettle('home-plate') ? 'just-settled' : ''}" style="${position(table.slot, 0, -14)}">
+    ? `<div class="table-plate ${pickedFood ? 'is-guided' : ''} ${isFreshSettle('home-plate') ? 'just-settled' : ''}" style="${position(table.slot, 0, -21)}">
       ${button('plate', pickedFood ? 'テーブルに おく' : 'パンのおさら',
         world.plate ? renderBreadFrame(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping, breadArt(world.plate.kind, world.plate.baked, world.plate.filling, world.plate.topping)) : icon('drop'),
         'token plate-button ' + (pickedFood ? 'destination' : ''))}
@@ -492,8 +543,8 @@ function bakeryScene() {
     ${!done ? chip('repeatOrderPrompt', 'きく', 'speaker', '', '', 'voice-repeat icon-only') : ''}
     ${!done ? chip('orderHint', 'ヒント', 'hint', '', order.phase === 'observe' ? 'disabled' : '', `icon-only ${order.support === 1 ? 'is-guided' : ''}`.trim()) : ''}
     ${done
-      ? chip('orderExit', 'つぎへ すすむ', 'play', '', '', 'primary-chip icon-only done-next')
-      : chip('orderExit', 'じゆうに あそぶ', 'blocks', '', '', 'icon-only freeplay-switch')}
+      ? chip('orderExit', 'おへやで あそぶ', 'blocks', '', '', 'primary-chip nav-cue done-next')
+      : chip('orderExit', 'じゆうあそび', 'blocks', '', '', 'freeplay-switch nav-cue')}
   </div>`
     : `<div class="dock-row">
       ${chip('trayAdd', 'トレーへ', 'tray', '', '', `icon-only ${trayFull ? 'is-dimmed' : ''}`.trim())}
@@ -501,7 +552,7 @@ function bakeryScene() {
       ${button('topping', 'ベリー', playArt('apple'), 'chip icon-only ' + (topping === 'berries' ? 'selected' : ''), 'berries', 'aria-pressed="' + (topping === 'berries') + '"')}
       ${chip('carry', foodFull ? 'かご まんぱい' : 'かごへ', 'basket', '', '', `icon-only ${trayFull && !foodFull ? 'is-guided' : foodFull ? 'is-full-chip' : ''}`.trim())}
       ${chip('give', 'あげる', 'feed', '', '', 'icon-only')}
-      <button type="button" data-act="order" class="chip activity-chip icon-only" aria-label="ちゅうもん"><span class="activity-star-badge" aria-hidden="true">${icon('star')}</span><span class="activity-thumb">${icon('order')}</span><span class="caption">ちゅうもん</span></button>
+      <button type="button" data-act="order" class="chip activity-chip icon-only" aria-label="ちゅうもん"><span class="activity-host-badge" aria-hidden="true">${renderAnimalFrame('bear', { fallbackSvg: animalArt('bear') })}</span><span class="activity-thumb">${icon('order')}</span><span class="caption">ちゅうもん</span></button>
     </div>`
   const extras = venuePlay.choice ? `<div class="bakery-ingredient" aria-label="パンの なかみ">${playArt(venuePlay.choice)}</div>` : ''
   const footerExtras = order ? '' : `<div class="venue-footer-bar">${taskMenu('bakery')}${townPalette(world, 'bakery', venuePlay)}</div>`
@@ -555,7 +606,7 @@ function shopScene() {
 
   const dock = `<div class="dock-row"><div class="parts">${parts}</div>${colors}</div>
   <div class="dock-row">
-    ${build.recipe ? chip('freeBuild', 'じゆうに つくる', 'blocks', '', '', 'icon-only freeplay-switch') + chip('repeatBuildPrompt', 'きく', 'speaker', '', '', 'voice-repeat icon-only') + chip('buildHint', 'ヒント', 'hint', '', ready ? 'disabled' : '', 'icon-only') : ''}
+    ${build.recipe ? chip('freeBuild', 'じゆうに つくる', 'blocks', '', '', 'freeplay-switch nav-cue') + chip('repeatBuildPrompt', 'きく', 'speaker', '', '', 'voice-repeat icon-only') + chip('buildHint', 'ヒント', 'hint', '', ready ? 'disabled' : '', 'icon-only') : ''}
     ${!build.recipe && ready ? `<div class="products" aria-label="つくる もの">${products}</div>` : ''}
     ${chip('complete', fullFurniture ? 'かぐ まんぱい (16/16)' : 'できた！ もちかえる', 'check', '', ready ? '' : 'disabled', `icon-only ${ready && !fullFurniture ? 'primary-chip is-guided' : fullFurniture ? 'is-full-chip' : ''}`.trim())}
   </div>`
@@ -565,15 +616,15 @@ function shopScene() {
 function endScene() {
   const expired = sessionExpired()
   const outfit = world.town.outfit
-  return `<main class="end-shell" tabindex="-1">${townScene(false)}
+  return `<main class="end-shell" tabindex="-1">${townScene(false, 'end')}
   <div class="title-tools">${chip('gate', 'おとな', 'adult', '', '', 'adult-chip')}${developerBuild ? chip('developer', '開発', 'order') : ''}</div>
   <section class="pick-card ending">
-    <div class="goodbye">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: true, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div>
+    <div class="goodbye stage-animal-alive">${renderAnimalFrame(world.player ?? 'rabbit', { outfit, happy: true, fallbackSvg: animalOutfitSvg(world.player ?? 'rabbit', outfit) })}</div>
     <h1>また あそぼうね</h1>
     <p>${persistenceError ? 'おとなの ひとを よんでね' : expired ? 'じかんに なったよ。おうちは そのまま まっているよ' : 'おうちは そのまま まっているよ'}</p>
     ${expired
       ? `<p class="ending-note">もういちど あそぶときは おとなの ひとと ひらいてね</p>${chip('gate', 'おとなの ひとと タイトルへ', 'adult', 'renew', '', 'end-action')}`
-      : chip('title', 'タイトルへ', 'play', '', '', 'primary-chip icon-only end-action')}
+      : chip('title', 'タイトルへ', 'back', '', '', 'primary-chip nav-cue end-action')}
     <small class="ending-brand">こもりっぽ · Tovrinea Studio</small>
   </section></main>`
 }
@@ -616,7 +667,7 @@ function render() {
     : screen === 'town'
       ? `<main class="town-shell" tabindex="-1">${header(districts[district].label, 'Komorippo')}<div class="town-stage">${townScene(true)}</div>${districtNav()}</main>`
     : screen === 'home' ? homeScene()
-    : screen === 'bakery' ? (trial ? '<main class="venue" tabindex="-1">' + header(places.bakery, 'BEAR’S BAKERY') + renderTrial(trial, reaction) + '</main>' : bakeryScene())
+    : screen === 'bakery' ? (trial ? '<main class="venue venue-bakery" tabindex="-1">' + header(places.bakery, 'BEAR’S BAKERY') + renderTrial(trial, reaction, 'bg:bakery') + '</main>' : bakeryScene())
     : screen === 'shop' ? shopScene()
     : Object.hasOwn(venues, screen) ? venueScene(screen, world, venuePlay, trial, header(venues[screen].name, 'Komorippo'), reaction)
     : endScene()
@@ -1041,6 +1092,7 @@ app.addEventListener('click', event => {
   const target = event.target.closest('[data-act]')
   const now = Date.now()
   if (!target || target.disabled || now < suppressClickUntil) return
+  touchInteraction(false)
   const action = target.dataset.act ?? ''
   const value = target.dataset.value ?? ''
   // Motor-bounce protection: prevent accidental double-tap on discrete state-mutating actions
@@ -1251,12 +1303,14 @@ function tick() {
   if (trial?.phase === 'preview' && ['memory', 'update'].includes(activities[trial.id].kind) && now >= trial.readyAt) {
     proceedTrial(trial, now)
     trialGuardUntil = now + 260
+    touchInteraction(true)
     if (activities[trial.id].kind === 'update') speak(world.settings, activities[trial.id].context ?? '')
     render()
   }
   if (trial?.phase === 'change' && trial.readyAt && now >= trial.readyAt) {
     proceedTrial(trial, now)
     trialGuardUntil = now + 260
+    touchInteraction(true)
     speak(world.settings, spokenPromptFor(trial))
     render()
   }
@@ -1264,6 +1318,7 @@ function tick() {
     trial.review = false
     trial.reviewUntil = 0
     trialGuardUntil = now + 240
+    touchInteraction(true)
     render()
   }
   if (trial?.phase === 'done' && trialDoneAt && now >= trialDoneAt && !panel) {
@@ -1273,12 +1328,27 @@ function tick() {
   if (order?.phase === 'observe' && now >= order.peekUntil) {
     order.phase = 'choose'
     orderGuardUntil = now + 260
+    touchInteraction(true)
     render()
   }
   if (order?.phase === 'done' && orderDoneAt && now >= orderDoneAt && !panel) {
     order = null
     orderDoneAt = 0
     render()
+  }
+  // Separated operational idle-guidance (neutral re-prompt ONLY; never highlights answers or fires in free play)
+  if (!panel && !document.hidden && !audioPlaying && !voiceIsActive && idlePromptCount < IDLE_MAX_PROMPTS && now - lastInteractionAt >= IDLE_REPROMPT_MS) {
+    if (trial && trial.phase === 'respond' && !trial.review && activities[trial.id].kind !== 'audio') {
+      idlePromptCount++
+      lastInteractionAt = now
+      app.querySelector('.voice-repeat')?.classList.add('idle-nudge')
+      speak(world.settings, spokenPromptFor(trial))
+    } else if (order && order.phase === 'choose') {
+      idlePromptCount++
+      lastInteractionAt = now
+      app.querySelector('.voice-repeat')?.classList.add('idle-nudge')
+      speak(world.settings, order.peekUntil === 0 || order.support > 0 ? 'みほんの パンを えらんでね' : 'おぼえた パンは どれ？')
+    }
   }
   if (reaction && now >= reactionUntil) {
     reaction = ''
@@ -1330,21 +1400,29 @@ if (developerBuild) panel = 'developer'
 render()
 if (!developerBuild && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel="manifest"]')) {
   offlineStatus = 'オフライン用のファイルを準備中です。'
+  const hadController = Boolean(navigator.serviceWorker.controller)
   const verifyCache = () => {
     if (!navigator.serviceWorker.controller) return
     offlineStatus = 'オフライン用のファイルを準備しました。'
     if (panel === 'parent') render()
   }
-  navigator.serviceWorker.addEventListener('controllerchange', verifyCache)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    verifyCache()
+    try {
+      if (hadController && sessionStorage.getItem('lw-sw-build') !== BUILD_ID) {
+        sessionStorage.setItem('lw-sw-build', BUILD_ID)
+        location.reload()
+      }
+    } catch { /* ignore storage errors */ }
+  })
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-    .then(() => navigator.serviceWorker.ready).then(verifyCache)
+    .then(reg => { reg.update().catch(() => {}); return navigator.serviceWorker.ready }).then(verifyCache)
     .catch(() => { offlineStatus = 'オフライン用のファイルを準備できませんでした。' })
 }
 
 function districtNav() {
-  const artwork = ['round', 'letter', 'flower', 'train', 'book']
-  return '<nav class="district-nav" aria-label="まちの ちく">' + Object.keys(districts).map((key, i) =>
-    button('district', districts[key].label, playArt(artwork[i]), 'district-token', key, 'aria-pressed="' + (district === key) + '"')
+  return '<nav class="district-nav" aria-label="まちの ちく">' + Object.keys(districts).map(key =>
+    button('district', districts[key].label, renderDistrictEmblem(key), 'district-token', key, 'aria-pressed="' + (district === key) + '"')
   ).join('') + '</nav>'
 }
 function ingredient() {
@@ -1405,6 +1483,7 @@ function startActivity(key) {
   order = null
   orderDoneAt = 0
   trialDoneAt = 0
+  touchInteraction(true)
   const generation = ++audioGeneration
   audioPlaying = false
   const override = world.town.overrides[key]
@@ -1434,7 +1513,10 @@ function answerActivity(value) {
   const outcome = tryTrial(trial, value)
   if (outcome === 'ignored') return
   if (outcome === 'accepted') {
-    if (trial.index !== earlierIndex) trialGuardUntil = now + 240
+    if (trial.index !== earlierIndex) {
+      trialGuardUntil = now + 240
+      touchInteraction(true)
+    }
     playSfx(world.settings, 'task-step')
   }
   if (value === 'go' && outcome !== 'support' && activities[trial.id].kind === 'signal') react('train')
